@@ -181,11 +181,11 @@ def fill(form: str, data: dict) -> bytes:
         raise KeyError(f"formulario desconocido: {form}")
     values = {**ADVISOR, **{k: (v or "").strip() for k, v in data.items()}}
     reader = PdfReader(os.path.join(TEMPLATES, f"{form}.pdf"))
-    writer = PdfWriter()
+    writer = PdfWriter(clone_from=reader)
     ops_by_page = {}
     for op in SPEC[form]:
         ops_by_page.setdefault(op[1], []).append(op)
-    for pi, page in enumerate(reader.pages, start=1):
+    for pi, page in enumerate(writer.pages, start=1):
         ops = ops_by_page.get(pi)
         if ops:
             buf = io.BytesIO()
@@ -216,7 +216,6 @@ def fill(form: str, data: dict) -> bytes:
             c.save()
             buf.seek(0)
             page.merge_page(PdfReader(buf).pages[0])
-        writer.add_page(page)
     # aplanar campos de formulario (Discount/Mercantil) para que no tapen el texto
     if "/AcroForm" in writer._root_object:
         del writer._root_object["/AcroForm"]
