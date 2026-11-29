@@ -234,3 +234,149 @@ def fill(form: str, data: dict) -> bytes:
 def fill_bank(bank: str, data: dict) -> list[tuple[str, bytes]]:
     """Todos los formularios de un banco: [(nombre_archivo, pdf_bytes), ...]"""
     return [(f"{form}.pdf", fill(form, data)) for form in BANKS[bank]]
+
+# ---------------------------------------------------------------- PACK
+DEFAULT_BANKS = ["leumi", "discount", "mercantil", "benleumi", "hapoalim", "mizrahi", "yerushalaim"]
+
+BANK_NAMES = {
+    "leumi": ("לאומי", "Leumi"), "discount": ("דיסקונט", "Discount"), "mercantil": ("מרכנתיל", "Mercantil"),
+    "benleumi": ("הבינלאומי", "Benleumi (FIBI)"), "hapoalim": ("הפועלים", "Hapoalim"),
+    "mizrahi": ("מזרחי-טפחות", "Mizrahi-Tefahot"), "yerushalaim": ("ירושלים", "Jerusalem"),
+    "yahav": ("יהב", "Yahav"), "harel": ("הראל", "Harel"),
+}
+FORM_TITLES = {
+    "hasmaja": ("כתב הרשאה ליועץ משכנתאות", "Autorización al asesor", "Advisor authorization"),
+    "netunei": ("הסכמה למסירת נתוני אשראי", "Consentimiento datos de crédito", "Credit-data consent"),
+}
+
+COVER_TEXT = {
+    "he": {
+        "title": "טפסי הסמכה ליועץ משכנתאות",
+        "for": "עבור: {name}",
+        "date": "תאריך: {date}",
+        "what": "בקובץ זה {n} טפסים של {b} בנקים. הפרטים כבר מולאו – נא לבדוק ולתקן אם צריך.",
+        "steps": [
+            "להדפיס את כל הקובץ.",
+            "לחתום בכל מקום שמסומן \"חתימת הלווה\" / \"חתימה\" בכל טופס (כל הלווים חותמים).",
+            "לצלם או לסרוק את כל העמודים החתומים ולשלוח כאן בוואטסאפ.",
+            "לצרף צילום תעודת זהות + ספח של כל לווה.",
+        ],
+        "cols": ("#", "בנק", "טופס", "עמודים"),
+        "footer": "יהושע שפריצר ששון · יועץ משכנתאות · 055-284-8060 · spritzer-mashkanta.com",
+    },
+    "es": {
+        "title": "Formularios de autorización para el asesor hipotecario",
+        "for": "Para: {name}",
+        "date": "Fecha: {date}",
+        "what": "Este archivo contiene {n} formularios de {b} bancos. Los datos ya están completados: revisalos y corregí si hace falta.",
+        "steps": [
+            "Imprimir todo el archivo.",
+            "Firmar en cada lugar marcado \"חתימת הלווה\" / \"חתימה\" en cada formulario (firman todos los solicitantes).",
+            "Sacar foto o escanear todas las páginas firmadas y mandarlas por este WhatsApp.",
+            "Adjuntar foto de la תעודת זהות + ספח de cada solicitante.",
+        ],
+        "cols": ("#", "Banco", "Formulario", "Páginas"),
+        "footer": "Yeoshua Spritzer Sasson · Asesor hipotecario · 055-284-8060 · spritzer-mashkanta.com",
+    },
+    "en": {
+        "title": "Mortgage-advisor authorization forms",
+        "for": "For: {name}",
+        "date": "Date: {date}",
+        "what": "This file contains {n} forms from {b} banks. Your details are pre-filled – please check and correct if needed.",
+        "steps": [
+            "Print the whole file.",
+            "Sign wherever marked \"חתימת הלווה\" / \"חתימה\" on each form (all borrowers sign).",
+            "Photograph or scan all signed pages and send them back here on WhatsApp.",
+            "Attach a photo of each borrower's ID card + ספח.",
+        ],
+        "cols": ("#", "Bank", "Form", "Pages"),
+        "footer": "Yeoshua Spritzer Sasson · Mortgage advisor · 055-284-8060 · spritzer-mashkanta.com",
+    },
+}
+
+
+def _cover(lang: str, name: str, rows: list, n_forms: int, n_banks: int, date: str) -> bytes:
+    """Carátula A4. rows = [(idx, bank_label, form_label, 'p-q'), ...]"""
+    t = COVER_TEXT.get(lang, COVER_TEXT["he"])
+    rtl = lang == "he"
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=(595.0, H))
+    W = 595.0
+    L, R = 50, W - 50
+
+    def txt(y, s, size, bold=False, align=None):
+        c.setFont("HE", size)
+        shown = _vis(s)
+        a = align or ("r" if rtl else "l")
+        if a == "r": c.drawRightString(R, H - y, shown)
+        elif a == "c": c.drawCentredString(W / 2, H - y, shown)
+        else: c.drawString(L, H - y, shown)
+
+    c.setFillColorRGB(0.12, 0.22, 0.40)
+    c.rect(0, H - 90, W, 90, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    txt(55, t["title"], 18)
+    txt(78, t["footer"], 9)
+    c.setFillColorRGB(0, 0, 0)
+    txt(125, t["for"].format(name=name), 12)
+    txt(143, t["date"].format(date=date), 10)
+    txt(172, t["what"].format(n=n_forms, b=n_banks), 10)
+    y = 200
+    for i, step in enumerate(t["steps"], 1):
+        txt(y, f"{i}. {step}", 10); y += 17
+    # tabla
+    y += 12
+    cols = t["cols"]
+    if rtl:
+        xs = [R, R - 30, R - 150, L + 60]   # #, banco, formulario, páginas (derecha→izquierda)
+        aligns = ["r", "r", "r", "l"]
+    else:
+        xs = [L, L + 30, L + 170, R]
+        aligns = ["l", "l", "l", "r"]
+    c.setFillColorRGB(0.92, 0.92, 0.92); c.rect(L - 5, H - y - 5, R - L + 10, 18, stroke=0, fill=1)
+    c.setFillColorRGB(0, 0, 0)
+    c.setFont("HE", 9.5)
+    for x, a, s in zip(xs, aligns, cols):
+        (c.drawRightString if a == "r" else c.drawString)(x, H - y + 1, _vis(s))
+    y += 18
+    c.setFont("HE", 9.5)
+    for row in rows:
+        for x, a, s in zip(xs, aligns, row):
+            (c.drawRightString if a == "r" else c.drawString)(x, H - y, _vis(str(s)))
+        c.setStrokeColorRGB(0.8, 0.8, 0.8); c.line(L - 5, H - y - 5, R + 5, H - y - 5)
+        y += 16
+    c.setFont("HE", 8); c.setFillColorRGB(0.4, 0.4, 0.4)
+    c.drawCentredString(W / 2, 40, _vis(t["footer"]))
+    c.save()
+    return buf.getvalue()
+
+
+def pack(banks: list, data: dict, lang: str = "he", date: str = "") -> bytes:
+    """Un solo PDF: carátula + todos los formularios de los bancos indicados."""
+    banks = [b for b in (banks or []) if b in BANKS] or list(DEFAULT_BANKS)
+    lang = lang if lang in COVER_TEXT else "he"
+    li = {"he": 0, "es": 1, "en": 2}[lang]
+    writer = PdfWriter()
+    rows, parts, page = [], [], 2  # la carátula es la página 1
+    seen = set()
+    idx = 0
+    for b in banks:
+        for form in BANKS[b]:
+            key = (form, b)
+            if key in seen: continue
+            seen.add(key)
+            pdf = fill(form, data)
+            n = len(PdfReader(io.BytesIO(pdf)).pages)
+            idx += 1
+            kind = "hasmaja" if form.endswith("hasmaja") else "netunei"
+            bank_label = BANK_NAMES[b][0 if lang == "he" else 1]
+            form_label = FORM_TITLES[kind][li]
+            rows.append((idx, bank_label, form_label, f"{page}-{page + n - 1}" if n > 1 else str(page)))
+            parts.append(pdf)
+            page += n
+    cover = _cover(lang, data.get("c1_name", "") + ((" + " + data["c2_name"]) if data.get("c2_name") else ""),
+                   rows, idx, len(banks), date)
+    for pdf in [cover] + parts:
+        writer.append(PdfReader(io.BytesIO(pdf)))
+    out = io.BytesIO(); writer.write(out)
+    return out.getvalue()
