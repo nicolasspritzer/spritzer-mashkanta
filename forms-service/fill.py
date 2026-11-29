@@ -171,12 +171,52 @@ BANKS = {
 }
 
 
+# ---------------------------------------------------------------- FIRMAS
+# Dónde firma cada uno: (página, x_centro, top, quién)  quién = c1 | c2 | adv
+SIG = {
+    "leumi_hasmaja":       [(1, 480, 797, "c1"), (1, 400, 797, "c2"), (2, 470, 397, "c1"), (2, 290, 397, "c2"), (2, 425, 600, "adv")],
+    "discount_hasmaja":    [(1, 335, 735, "c1"), (1, 115, 735, "c2"), (2, 235, 622, "c1"), (2, 235, 655, "c2"), (2, 300, 690, "adv")],
+    "discount_netunei":    [(1, 225, 548, "c1")],
+    "mercantil_hasmaja":   [(1, 365, 750, "c1"), (1, 160, 750, "c2"), (2, 235, 298, "c1"), (2, 235, 350, "c2"), (2, 300, 403, "adv")],
+    "benleumi_hasmaja":    [(2, 415, 573, "c1"), (2, 185, 573, "c2"), (2, 220, 745, "adv")],
+    "benleumi_netunei":    [(1, 110, 698, "c1")],
+    "hapoalim_hasmaja":    [(3, 385, 510, "c1"), (3, 100, 510, "c2"), (4, 105, 318, "adv")],
+    "hapoalim_netunei":    [(1, 200, 645, "c1")],
+    "mizrahi_hasmaja":     [(3, 255, 158, "c1"), (3, 255, 171, "c2"), (3, 125, 315, "adv")],
+    "mizrahi_netunei":     [(1, 200, 708, "c1")],
+    "yerushalaim_hasmaja": [(3, 330, 520, "c1"), (3, 230, 520, "c2"), (3, 235, 637, "adv")],
+    "yahav_netunei":       [(1, 420, 636, "c1"), (1, 410, 692, "adv")],
+    "harel_netunei":       [(1, 430, 437, "c1"), (1, 135, 437, "c2")],
+}
+# formularios de נתוני אשראי que son por persona (un ejemplar por prestatario)
+PER_PERSON = {"discount_netunei", "benleumi_netunei", "hapoalim_netunei", "mizrahi_netunei", "yahav_netunei"}
+
+
+def _marker(c, x, top, who, two):
+    """Etiqueta de firma: roja para el cliente, azul para el asesor."""
+    if who == "adv":
+        label, rgb, w = "יועץ", (0.16, 0.38, 0.75), 30
+    elif who == "c2":
+        label, rgb, w = "חתימה 2", (0.80, 0.10, 0.10), 44
+    else:
+        label, rgb, w = ("חתימה 1" if two else "חתימה"), (0.80, 0.10, 0.10), 44
+    h = 10
+    y = H - top - 3          # etiqueta apoyada justo sobre la línea
+    c.setFillColorRGB(*rgb)
+    c.roundRect(x - w / 2, y, w, h, 2, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("HE", 7)
+    c.drawCentredString(x, y + 2.5, _vis(label))
+    c.setFillColorRGB(0, 0, 0)
+
+
 def _vis(s: str) -> str:
     return get_display(s)
 
 
-def fill(form: str, data: dict) -> bytes:
-    """Devuelve el PDF del formulario `form` con los datos escritos encima."""
+def fill(form: str, data: dict, marks: bool = False) -> bytes:
+    """Devuelve el PDF del formulario `form` con los datos escritos encima.
+    marks=True agrega etiquetas de dónde firmar (cliente en rojo, asesor en azul)."""
     if form not in SPEC:
         raise KeyError(f"formulario desconocido: {form}")
     values = {**ADVISOR, **{k: (v or "").strip() for k, v in data.items()}}
@@ -185,6 +225,12 @@ def fill(form: str, data: dict) -> bytes:
     ops_by_page = {}
     for op in SPEC[form]:
         ops_by_page.setdefault(op[1], []).append(op)
+    two = bool(values.get("c2_name"))
+    if marks:
+        for (pg, x, top, who) in SIG.get(form, []):
+            if who == "c2" and not two:
+                continue
+            ops_by_page.setdefault(pg, []).append(("sig", pg, x, top, who))
     for pi, page in enumerate(writer.pages, start=1):
         ops = ops_by_page.get(pi)
         if ops:
@@ -192,6 +238,9 @@ def fill(form: str, data: dict) -> bytes:
             c = canvas.Canvas(buf, pagesize=(float(page.mediabox.width), float(page.mediabox.height)))
             for op in ops:
                 kind = op[0]
+                if kind == "sig":
+                    _marker(c, op[2], op[3], op[4], two)
+                    continue
                 if kind == "x":
                     _, _, x, top = op
                     c.setFont("HE", 10)
@@ -254,57 +303,58 @@ COVER_TEXT = {
         "title": "טפסי הסמכה ליועץ משכנתאות",
         "for": "עבור: {name}",
         "date": "תאריך: {date}",
-        "what": "בקובץ זה {n} טפסים של {b} בנקים. הפרטים כבר מולאו – נא לבדוק ולתקן אם צריך.",
+        "what": "בקובץ זה {n} טפסים של {b} בנקים ({s} חתימות). הפרטים כבר מולאו – נא לבדוק ולתקן אם צריך.",
         "steps": [
             "להדפיס את כל הקובץ.",
-            "לחתום בכל מקום שמסומן \"חתימת הלווה\" / \"חתימה\" בכל טופס (כל הלווים חותמים).",
-            "לצלם או לסרוק את כל העמודים החתומים ולשלוח כאן בוואטסאפ.",
-            "לצרף צילום תעודת זהות + ספח של כל לווה.",
+            "לחתום בכל מקום שמסומן באדום \"חתימה\" ({s} מקומות). בתיבה האדומה כתוב מי חותם: חתימה 1 = {n1}, חתימה 2 = {n2}.",
+            "את המקומות המסומנים בכחול \"יועץ\" להשאיר ריקים – שם חותם היועץ.",
+            "לצלם או לסרוק את כל העמודים ולשלוח כאן בוואטסאפ, יחד עם צילום תעודת זהות + ספח של כל לווה.",
         ],
-        "cols": ("#", "בנק", "טופס", "עמודים"),
+        "cols": ("#", "בנק", "טופס", "עמודים", "חתימות"),
         "footer": "יהושע שפריצר ששון · יועץ משכנתאות · 055-284-8060 · spritzer-mashkanta.com",
     },
     "es": {
         "title": "Formularios de autorización para el asesor hipotecario",
         "for": "Para: {name}",
         "date": "Fecha: {date}",
-        "what": "Este archivo contiene {n} formularios de {b} bancos. Los datos ya están completados: revisalos y corregí si hace falta.",
+        "what": "Este archivo contiene {n} formularios de {b} bancos ({s} firmas). Los datos ya están completados: revisalos y corregí si hace falta.",
         "steps": [
             "Imprimir todo el archivo.",
-            "Firmar en cada lugar marcado \"חתימת הלווה\" / \"חתימה\" en cada formulario (firman todos los solicitantes).",
-            "Sacar foto o escanear todas las páginas firmadas y mandarlas por este WhatsApp.",
-            "Adjuntar foto de la תעודת זהות + ספח de cada solicitante.",
+            "Firmar en cada lugar marcado en rojo \"חתימה\" ({s} lugares). La etiqueta roja dice quién firma: חתימה 1 = {n1}, חתימה 2 = {n2}.",
+            "Los lugares marcados en azul \"יועץ\" se dejan vacíos: ahí firma el asesor.",
+            "Sacar foto o escanear todas las páginas y mandarlas por este WhatsApp, junto con foto de la תעודת זהות + ספח de cada solicitante.",
         ],
-        "cols": ("#", "Banco", "Formulario", "Páginas"),
+        "cols": ("#", "Banco", "Formulario", "Páginas", "Firmas"),
         "footer": "Yeoshua Spritzer Sasson · Asesor hipotecario · 055-284-8060 · spritzer-mashkanta.com",
     },
     "en": {
         "title": "Mortgage-advisor authorization forms",
         "for": "For: {name}",
         "date": "Date: {date}",
-        "what": "This file contains {n} forms from {b} banks. Your details are pre-filled – please check and correct if needed.",
+        "what": "This file contains {n} forms from {b} banks ({s} signatures). Your details are pre-filled – please check and correct if needed.",
         "steps": [
             "Print the whole file.",
-            "Sign wherever marked \"חתימת הלווה\" / \"חתימה\" on each form (all borrowers sign).",
-            "Photograph or scan all signed pages and send them back here on WhatsApp.",
-            "Attach a photo of each borrower's ID card + ספח.",
+            "Sign wherever marked in red \"חתימה\" ({s} places). The red label says who signs: חתימה 1 = {n1}, חתימה 2 = {n2}.",
+            "Leave the blue \"יועץ\" marks empty – the advisor signs there.",
+            "Photograph or scan all pages and send them back here on WhatsApp, together with a photo of each borrower's ID card + ספח.",
         ],
-        "cols": ("#", "Bank", "Form", "Pages"),
+        "cols": ("#", "Bank", "Form", "Pages", "Signatures"),
         "footer": "Yeoshua Spritzer Sasson · Mortgage advisor · 055-284-8060 · spritzer-mashkanta.com",
     },
 }
 
 
-def _cover(lang: str, name: str, rows: list, n_forms: int, n_banks: int, date: str) -> bytes:
-    """Carátula A4. rows = [(idx, bank_label, form_label, 'p-q'), ...]"""
+def _cover(lang: str, name1: str, name2: str, rows: list, n_forms: int, n_banks: int, n_sigs: int, date: str) -> bytes:
+    """Carátula A4. rows = [(idx, bank_label, form_label, 'p-q', firmas), ...]"""
     t = COVER_TEXT.get(lang, COVER_TEXT["he"])
     rtl = lang == "he"
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(595.0, H))
     W = 595.0
     L, R = 50, W - 50
+    name = name1 + ((" + " + name2) if name2 else "")
 
-    def txt(y, s, size, bold=False, align=None):
+    def txt(y, s, size, align=None):
         c.setFont("HE", size)
         shown = _vis(s)
         a = align or ("r" if rtl else "l")
@@ -320,19 +370,22 @@ def _cover(lang: str, name: str, rows: list, n_forms: int, n_banks: int, date: s
     c.setFillColorRGB(0, 0, 0)
     txt(125, t["for"].format(name=name), 12)
     txt(143, t["date"].format(date=date), 10)
-    txt(172, t["what"].format(n=n_forms, b=n_banks), 10)
+    txt(172, t["what"].format(n=n_forms, b=n_banks, s=n_sigs), 10)
     y = 200
-    for i, step in enumerate(t["steps"], 1):
-        txt(y, f"{i}. {step}", 10); y += 17
+    steps = list(t["steps"])
+    if not name2:
+        steps[1] = steps[1].split(". ")[0] + "."   # sin la aclaración de חתימה 1/2
+    for i, step in enumerate(steps, 1):
+        txt(y, f"{i}. {step.format(s=n_sigs, n1=name1, n2=name2)}", 10); y += 17
     # tabla
     y += 12
     cols = t["cols"]
     if rtl:
-        xs = [R, R - 30, R - 150, L + 60]   # #, banco, formulario, páginas (derecha→izquierda)
-        aligns = ["r", "r", "r", "l"]
+        xs = [R, R - 30, R - 150, L + 110, L + 20]
+        aligns = ["r", "r", "r", "l", "l"]
     else:
-        xs = [L, L + 30, L + 170, R]
-        aligns = ["l", "l", "l", "r"]
+        xs = [L, L + 30, L + 170, R - 70, R]
+        aligns = ["l", "l", "l", "r", "r"]
     c.setFillColorRGB(0.92, 0.92, 0.92); c.rect(L - 5, H - y - 5, R - L + 10, 18, stroke=0, fill=1)
     c.setFillColorRGB(0, 0, 0)
     c.setFont("HE", 9.5)
@@ -345,6 +398,16 @@ def _cover(lang: str, name: str, rows: list, n_forms: int, n_banks: int, date: s
             (c.drawRightString if a == "r" else c.drawString)(x, H - y, _vis(str(s)))
         c.setStrokeColorRGB(0.8, 0.8, 0.8); c.line(L - 5, H - y - 5, R + 5, H - y - 5)
         y += 16
+    # leyenda
+    y += 10
+    _marker(c, (R - 22) if rtl else (L + 22), y + 8, "c1", False)
+    _marker(c, (R - 80) if rtl else (L + 70), y + 8, "adv", False)
+    c.setFillColorRGB(0.3, 0.3, 0.3); c.setFont("HE", 8)
+    leg = {"he": "אדום = חתימת הלקוח · כחול = חתימת היועץ (להשאיר ריק)",
+           "es": "Rojo = firma el cliente · Azul = firma el asesor (dejar vacío)",
+           "en": "Red = client signs · Blue = advisor signs (leave empty)"}[lang]
+    if rtl: c.drawRightString(R - 110, H - y - 4, _vis(leg))
+    else: c.drawString(L + 100, H - y - 4, _vis(leg))
     c.setFont("HE", 8); c.setFillColorRGB(0.4, 0.4, 0.4)
     c.drawCentredString(W / 2, 40, _vis(t["footer"]))
     c.save()
@@ -352,31 +415,54 @@ def _cover(lang: str, name: str, rows: list, n_forms: int, n_banks: int, date: s
 
 
 def pack(banks: list, data: dict, lang: str = "he", date: str = "") -> bytes:
-    """Un solo PDF: carátula + todos los formularios de los bancos indicados."""
+    """Un solo PDF: carátula + todos los formularios de los bancos indicados, con marcas de firma."""
     banks = [b for b in (banks or []) if b in BANKS] or list(DEFAULT_BANKS)
     lang = lang if lang in COVER_TEXT else "he"
     li = {"he": 0, "es": 1, "en": 2}[lang]
+    two = bool((data.get("c2_name") or "").strip())
     writer = PdfWriter()
     rows, parts, page = [], [], 2  # la carátula es la página 1
-    seen = set()
-    idx = 0
+    idx, total_sigs = 0, 0
     for b in banks:
         for form in BANKS[b]:
-            key = (form, b)
-            if key in seen: continue
-            seen.add(key)
-            pdf = fill(form, data)
-            n = len(PdfReader(io.BytesIO(pdf)).pages)
-            idx += 1
-            kind = "hasmaja" if form.endswith("hasmaja") else "netunei"
-            bank_label = BANK_NAMES[b][0 if lang == "he" else 1]
-            form_label = FORM_TITLES[kind][li]
-            rows.append((idx, bank_label, form_label, f"{page}-{page + n - 1}" if n > 1 else str(page)))
-            parts.append(pdf)
-            page += n
-    cover = _cover(lang, data.get("c1_name", "") + ((" + " + data["c2_name"]) if data.get("c2_name") else ""),
-                   rows, idx, len(banks), date)
+            copies = [data]
+            if two and form in PER_PERSON:
+                d2 = {k: v for k, v in data.items() if not k.startswith("c")}
+                d2.update({"c1_name": data.get("c2_name", ""), "c1_id": data.get("c2_id", ""), "c1_phone": data.get("c2_phone", ""),
+                           "c1_email": data.get("c2_email", ""), "c1_address": data.get("c2_address", ""), "c2_name": ""})
+                copies = [dict(data, c2_name=""), d2]   # ejemplar por persona, sin marca "2"
+            for ci, d in enumerate(copies):
+                pdf = fill(form, d, marks=True)
+                n = len(PdfReader(io.BytesIO(pdf)).pages)
+                idx += 1
+                kind = "hasmaja" if form.endswith("hasmaja") else "netunei"
+                bank_label = BANK_NAMES[b][0 if lang == "he" else 1]
+                form_label = FORM_TITLES[kind][li]
+                if len(copies) == 2:
+                    form_label += " – " + (d.get("c1_name") or "")
+                sigs = sum(1 for (_, _, _, who) in SIG.get(form, []) if who == "c1" or (who == "c2" and bool(d.get("c2_name"))))
+                total_sigs += sigs
+                rows.append((idx, bank_label, form_label, f"{page}-{page + n - 1}" if n > 1 else str(page), sigs))
+                parts.append(pdf)
+                page += n
+    cover = _cover(lang, data.get("c1_name", ""), data.get("c2_name", "") if two else "", rows, idx, len(banks), total_sigs, date)
     for pdf in [cover] + parts:
         writer.append(PdfReader(io.BytesIO(pdf)))
     out = io.BytesIO(); writer.write(out)
     return out.getvalue()
+
+
+def advisor_guide(banks: list, two: bool = False) -> list:
+    """Páginas (dentro del pack) donde firma el asesor: [(pack_page, bank, form, x, top)]"""
+    banks = [b for b in (banks or []) if b in BANKS] or list(DEFAULT_BANKS)
+    out, page = [], 2
+    for b in banks:
+        for form in BANKS[b]:
+            n = len(PdfReader(os.path.join(TEMPLATES, f"{form}.pdf")).pages)
+            copies = 2 if (two and form in PER_PERSON) else 1
+            for _ in range(copies):
+                for (pg, x, top, who) in SIG.get(form, []):
+                    if who == "adv":
+                        out.append((page + pg - 1, b, form, pg))
+                page += n
+    return out
