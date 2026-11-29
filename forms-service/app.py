@@ -3,6 +3,8 @@ Servicio de relleno de formularios bancarios – Spritzer Mashkanta.
 
 POST /fill            JSON {"form": "leumi_hasmaja", "c1_name": ..., ...}  -> PDF
 POST /fill/{form}     JSON con los datos                                     -> PDF
+POST /stage/{job}     multipart "file" (uno por llamada): guarda un adjunto para el envío {job}
+POST /send/{job}      JSON {"to","cc","subject","body_html"} -> manda el mail por SMTP (Zoho) con los adjuntos del job
 POST /pack            JSON {"banks": ["leumi", ...], "lang": "he|es|en", "date": "...", ...datos} -> un solo PDF
                       con carátula + todos los formularios (banks vacío = bancos por defecto)
 GET  /forms           lista de formularios y bancos
@@ -12,8 +14,9 @@ GET  /health
 Autenticación: header  X-Api-Key: <FORMS_KEY>  (variable de entorno en Render).
 Si FORMS_KEY no está definida, el servicio acepta cualquier llamada (solo para pruebas).
 """
-import os
-from fastapi import FastAPI, HTTPException, Request, Response
+import os, re, uuid, smtplib, ssl, shutil
+from email.message import EmailMessage
+from fastapi import FastAPI, HTTPException, Request, Response, UploadFile, File
 from fastapi.responses import JSONResponse
 import fill
 
@@ -95,3 +98,64 @@ def preview(form: str, req: Request):
 @app.exception_handler(Exception)
 async def on_error(_, exc):
     return JSONResponse(status_code=500, content={"error": str(exc)})
+
+
+# ---------------------------------------------------------------- ENVÍO A BANCOS (SMTP Zoho)
+STAGE = "/tmp/stage"
+SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.zoho.com")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
+SMTP_USER = os.environ.get("SMTP_USER", "yeoshua@spritzer-mashkanta.com")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
+SMTP_FROM_NAME = os.environ.get("SMTP_FROM_NAME", "יהושע שפריצר ששון")
+
+
+def _jobdir(job: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", job or ""):
+        raise HTTPException(status_code=400, detail="job inválido")
+    d = os.path.join(STAGE, job)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+@app.post("/stage/{job}")
+async def stage(job: str, req: Request, file: UploadFile = File(...)):
+    _check(req)
+    d = _jobdir(job)
+    name = re.sub(r"[^\w.\-\u0590-\u05FF ]", "_", file.filename or "adjunto")
+    path = os.path.join(d, name)
+    with open(path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return {"ok": True, "job": job, "file": name, "size": os.path.getsize(path), "files": sorted(os.listdir(d))}
+
+
+@app.post("/send/{job}")
+async def send(job: str, req: Request):
+    _check(req)
+    if not SMTP_PASS:
+        raise HTTPException(status_code=500, detail="SMTP_PASS no configurado")
+    data = await req.json()
+    d = _jobdir(job)
+    files = sorted(os.listdir(d))
+    if not files and not data.get("allow_empty"):
+        raise HTTPException(status_code=400, detail="sin adjuntos")
+    msg = EmailMessage()
+    msg["From"] = f"{SMTP_FROM_NAME} <{SMTP_USER}>"
+    msg["To"] = data["to"]
+    if data.get("cc"):
+        msg["Cc"] = data["cc"]
+    msg["Subject"] = data.get("subject", "")
+    msg.set_content(re.sub(r"<[^>]+>", "", data.get("body_html", "")))
+    msg.add_alternative(data.get("body_html", ""), subtype="html")
+    for name in files:
+        p = os.path.join(d, name)
+        ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
+        maintype, subtype = {"pdf": ("application", "pdf"), "jpg": ("image", "jpeg"), "jpeg": ("image", "jpeg"),
+                             "png": ("image", "png")}.get(ext, ("application", "octet-stream"))
+        with open(p, "rb") as f:
+            msg.add_attachment(f.read(), maintype=maintype, subtype=subtype, filename=name)
+    ctx = ssl.create_default_context()
+    with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=60) as smtp:
+        smtp.login(SMTP_USER, SMTP_PASS)
+        smtp.send_message(msg)
+    shutil.rmtree(d, ignore_errors=True)
+    return {"ok": True, "sent_to": data["to"], "attachments": files}
