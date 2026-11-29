@@ -3,6 +3,8 @@ Servicio de relleno de formularios bancarios – Spritzer Mashkanta.
 
 POST /fill            JSON {"form": "leumi_hasmaja", "c1_name": ..., ...}  -> PDF
 POST /fill/{form}     JSON con los datos                                     -> PDF
+POST /pack            JSON {"banks": ["leumi", ...], "lang": "he|es|en", "date": "...", ...datos} -> un solo PDF
+                      con carátula + todos los formularios (banks vacío = bancos por defecto)
 GET  /forms           lista de formularios y bancos
 GET  /preview/{form}  PDF de prueba con datos ficticios (para revisar en el navegador)
 GET  /health
@@ -65,6 +67,20 @@ async def fill_path(form: str, req: Request):
     _check(req)
     data = await req.json()
     return _pdf(form, data)
+
+
+@app.post("/pack")
+async def pack_body(req: Request):
+    _check(req)
+    data = await req.json()
+    banks = data.pop("banks", None) or []
+    if isinstance(banks, str):
+        banks = [b.strip() for b in banks.replace(";", ",").replace(" ", ",").split(",") if b.strip()]
+    lang = data.pop("lang", "he") or "he"
+    date = data.pop("date", "") or ""
+    pdf = fill.pack(banks, data, lang, date)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'inline; filename="pack.pdf"'})
 
 
 @app.get("/preview/{form}")
