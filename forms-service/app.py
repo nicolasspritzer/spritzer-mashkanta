@@ -78,9 +78,12 @@ async def pack_body(req: Request):
         banks = [b.strip() for b in banks.replace(";", ",").replace(" ", ",").split(",") if b.strip()]
     lang = data.pop("lang", "he") or "he"
     date = data.pop("date", "") or ""
+    two = bool((data.get("c2_name") or "").strip())
     pdf = fill.pack(banks, data, lang, date)
+    adv_pages = ",".join(str(p) for (p, _, _, _) in fill.advisor_guide(banks, two))
     return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": 'inline; filename="pack.pdf"'})
+                    headers={"Content-Disposition": 'inline; filename="pack.pdf"',
+                             "X-Advisor-Pages": adv_pages})
 
 
 @app.get("/preview/{form}")
