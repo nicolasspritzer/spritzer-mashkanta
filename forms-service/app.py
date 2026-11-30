@@ -4,7 +4,8 @@ Servicio de relleno de formularios bancarios – Spritzer Mashkanta.
 POST /fill            JSON {"form": "leumi_hasmaja", "c1_name": ..., ...}  -> PDF
 POST /fill/{form}     JSON con los datos                                     -> PDF
 POST /stage/{job}     multipart "file" (uno por llamada): guarda un adjunto para el envío {job}
-POST /send/{job}      JSON {"to","cc","subject","body_html"} -> manda el mail por SMTP (Zoho) con los adjuntos del job
+POST /send/{job}      JSON {"to","cc","subject","body_html"} -> manda el mail (API de Zoho Mail, o SMTP si está configurado) con los adjuntos del job
+GET  /zoho/setup?code=XXX   canjea el código de la consola de Zoho por un refresh token (una sola vez; se muestra para copiarlo en Render)
 POST /pack            JSON {"banks": ["leumi", ...], "lang": "he|es|en", "date": "...", ...datos} -> un solo PDF
                       con carátula + todos los formularios (banks vacío = bancos por defecto)
 GET  /forms           lista de formularios y bancos
@@ -14,7 +15,7 @@ GET  /health
 Autenticación: header  X-Api-Key: <FORMS_KEY>  (variable de entorno en Render).
 Si FORMS_KEY no está definida, el servicio acepta cualquier llamada (solo para pruebas).
 """
-import os, re, uuid, smtplib, ssl, shutil
+import os, re, uuid, smtplib, ssl, shutil, json, urllib.request, urllib.parse, time
 from email.message import EmailMessage
 from fastapi import FastAPI, HTTPException, Request, Response, UploadFile, File
 from fastapi.responses import JSONResponse
@@ -128,24 +129,115 @@ async def stage(job: str, req: Request, file: UploadFile = File(...)):
     return {"ok": True, "job": job, "file": name, "size": os.path.getsize(path), "files": sorted(os.listdir(d))}
 
 
+# --- Zoho Mail API (plan gratuito: sin SMTP) ---
+ZOHO_ACCOUNTS = os.environ.get("ZOHO_ACCOUNTS_URL", "https://accounts.zoho.com")
+ZOHO_API = os.environ.get("ZOHO_API_URL", "https://mail.zoho.com")
+ZOHO_CLIENT_ID = os.environ.get("ZOHO_CLIENT_ID", "")
+ZOHO_CLIENT_SECRET = os.environ.get("ZOHO_CLIENT_SECRET", "")
+ZOHO_REFRESH_TOKEN = os.environ.get("ZOHO_REFRESH_TOKEN", "")
+ZOHO_ACCOUNT_ID = os.environ.get("ZOHO_ACCOUNT_ID", "")
+_zoho_cache = {"token": "", "exp": 0}
+
+
+def _post_form(url: str, fields: dict) -> dict:
+    data = urllib.parse.urlencode(fields).encode()
+    req = urllib.request.Request(url, data=data, method="POST")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode())
+
+
+def _zoho_token() -> str:
+    if _zoho_cache["token"] and _zoho_cache["exp"] > time.time() + 60:
+        return _zoho_cache["token"]
+    if not (ZOHO_CLIENT_ID and ZOHO_CLIENT_SECRET and ZOHO_REFRESH_TOKEN):
+        raise HTTPException(status_code=500, detail="Zoho no configurado (ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET / ZOHO_REFRESH_TOKEN)")
+    j = _post_form(f"{ZOHO_ACCOUNTS}/oauth/v2/token", {"refresh_token": ZOHO_REFRESH_TOKEN, "client_id": ZOHO_CLIENT_ID,
+                                                       "client_secret": ZOHO_CLIENT_SECRET, "grant_type": "refresh_token"})
+    if "access_token" not in j:
+        raise HTTPException(status_code=502, detail=f"Zoho token: {j}")
+    _zoho_cache.update(token=j["access_token"], exp=time.time() + int(j.get("expires_in", 3600)))
+    return j["access_token"]
+
+
+def _zoho_req(method: str, path: str, body: bytes = None, headers: dict = None) -> dict:
+    h = {"Authorization": f"Zoho-oauthtoken {_zoho_token()}"}
+    h.update(headers or {})
+    req = urllib.request.Request(f"{ZOHO_API}{path}", data=body, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return json.loads(r.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"Zoho {method} {path}: {e.code} {e.read().decode()[:300]}")
+
+
+def _zoho_account_id() -> str:
+    global ZOHO_ACCOUNT_ID
+    if ZOHO_ACCOUNT_ID:
+        return ZOHO_ACCOUNT_ID
+    j = _zoho_req("GET", "/api/accounts")
+    ZOHO_ACCOUNT_ID = str(j["data"][0]["accountId"])
+    return ZOHO_ACCOUNT_ID
+
+
+def _zoho_upload(acc: str, name: str, content: bytes) -> dict:
+    boundary = "----forms" + uuid.uuid4().hex
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"attach\"; filename=\"{name}\"\r\n"
+            f"Content-Type: application/octet-stream\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
+    j = _zoho_req("POST", f"/api/accounts/{acc}/messages/attachments?uploadType=multipart", body,
+                  {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    d = j.get("data")
+    d = d[0] if isinstance(d, list) else d
+    return {"storeName": d["storeName"], "attachmentPath": d["attachmentPath"], "attachmentName": d["attachmentName"]}
+
+
+@app.get("/zoho/setup")
+def zoho_setup(code: str = ""):
+    """Canje único del código generado en api-console.zoho.com (Self Client) por un refresh token."""
+    if ZOHO_REFRESH_TOKEN:
+        return {"ok": False, "detail": "ZOHO_REFRESH_TOKEN ya está configurado"}
+    if not (ZOHO_CLIENT_ID and ZOHO_CLIENT_SECRET):
+        return {"ok": False, "detail": "faltan ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET en Render"}
+    if not code:
+        return {"ok": False, "detail": "falta ?code=..."}
+    j = _post_form(f"{ZOHO_ACCOUNTS}/oauth/v2/token", {"code": code, "client_id": ZOHO_CLIENT_ID, "client_secret": ZOHO_CLIENT_SECRET,
+                                                       "grant_type": "authorization_code"})
+    if "refresh_token" not in j:
+        return {"ok": False, "detail": j}
+    return {"ok": True, "ZOHO_REFRESH_TOKEN": j["refresh_token"], "siguiente": "copiá este valor en Render → Environment → ZOHO_REFRESH_TOKEN y guardá"}
+
+
 @app.post("/send/{job}")
 async def send(job: str, req: Request):
     _check(req)
-    if not SMTP_PASS:
-        raise HTTPException(status_code=500, detail="SMTP_PASS no configurado")
     data = await req.json()
     d = _jobdir(job)
     files = sorted(os.listdir(d))
     if not files and not data.get("allow_empty"):
         raise HTTPException(status_code=400, detail="sin adjuntos")
+    to = data["to"]; cc = data.get("cc") or ""; subject = data.get("subject", ""); html = data.get("body_html", "")
+    if ZOHO_REFRESH_TOKEN:
+        acc = _zoho_account_id()
+        atts = []
+        for name in files:
+            with open(os.path.join(d, name), "rb") as f:
+                atts.append(_zoho_upload(acc, name, f.read()))
+        payload = {"fromAddress": f"{SMTP_FROM_NAME} <{SMTP_USER}>", "toAddress": to, "subject": subject,
+                   "content": html, "mailFormat": "html", "encoding": "UTF-8", "attachments": atts}
+        if cc:
+            payload["ccAddress"] = cc
+        j = _zoho_req("POST", f"/api/accounts/{acc}/messages", json.dumps(payload).encode(), {"Content-Type": "application/json"})
+        shutil.rmtree(d, ignore_errors=True)
+        return {"ok": True, "via": "zoho-api", "sent_to": to, "attachments": files, "messageId": (j.get("data") or {}).get("messageId")}
+    if not SMTP_PASS:
+        raise HTTPException(status_code=500, detail="ni Zoho API ni SMTP configurados")
     msg = EmailMessage()
     msg["From"] = f"{SMTP_FROM_NAME} <{SMTP_USER}>"
-    msg["To"] = data["to"]
-    if data.get("cc"):
-        msg["Cc"] = data["cc"]
-    msg["Subject"] = data.get("subject", "")
-    msg.set_content(re.sub(r"<[^>]+>", "", data.get("body_html", "")))
-    msg.add_alternative(data.get("body_html", ""), subtype="html")
+    msg["To"] = to
+    if cc:
+        msg["Cc"] = cc
+    msg["Subject"] = subject
+    msg.set_content(re.sub(r"<[^>]+>", "", html))
+    msg.add_alternative(html, subtype="html")
     for name in files:
         p = os.path.join(d, name)
         ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
@@ -158,4 +250,4 @@ async def send(job: str, req: Request):
         smtp.login(SMTP_USER, SMTP_PASS)
         smtp.send_message(msg)
     shutil.rmtree(d, ignore_errors=True)
-    return {"ok": True, "sent_to": data["to"], "attachments": files}
+    return {"ok": True, "via": "smtp", "sent_to": to, "attachments": files}
