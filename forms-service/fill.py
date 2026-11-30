@@ -192,6 +192,47 @@ SIG = {
 PER_PERSON = {"discount_netunei", "benleumi_netunei", "hapoalim_netunei", "mizrahi_netunei", "yahav_netunei"}
 
 
+# --- firma del asesor: NUNCA en el código (repo público). Se lee de un secreto de Render:
+#   ADVISOR_SIGNATURE_FILE (Secret File, default /etc/secrets/firma_adv.png) o ADVISOR_SIGNATURE_B64 (env var).
+import base64 as _b64
+from reportlab.lib.utils import ImageReader
+_SIG_IMG = None
+
+
+def _sig_image():
+    global _SIG_IMG
+    if _SIG_IMG is None:
+        path = os.environ.get("ADVISOR_SIGNATURE_FILE", "/etc/secrets/firma_adv.png")
+        b64 = os.environ.get("ADVISOR_SIGNATURE_B64", "")
+        raw = None
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                raw = f.read()
+        elif b64:
+            raw = _b64.b64decode(b64)
+        if raw:
+            _SIG_IMG = ImageReader(io.BytesIO(raw))
+    return _SIG_IMG
+
+
+SIG_W = 62   # ancho en puntos al estampar
+# Formularios donde la línea del asesor es una firma simple (no una declaración de que presenció la firma del cliente):
+# ahí la firma se estampa automáticamente. En el resto queda la marca azul y el asesor firma después de recibir el original firmado.
+STAMP_FORMS = {"discount_hasmaja", "mercantil_hasmaja"}
+
+
+def _stamp_signature(c, x, top):
+    """Estampa la firma del asesor centrada en x, apoyada sobre la línea de firma."""
+    img = _sig_image()
+    if img is None:
+        return False
+    iw, ih = img.getSize()
+    w = SIG_W
+    h = w * ih / iw
+    c.drawImage(img, x - w / 2, H - top - h * 0.32, w, h, mask="auto")
+    return True
+
+
 def _marker(c, x, top, who, two):
     """Etiqueta de firma: roja para el cliente, azul para el asesor."""
     if who == "adv":
@@ -214,7 +255,7 @@ def _vis(s: str) -> str:
     return get_display(s)
 
 
-def fill(form: str, data: dict, marks: bool = False) -> bytes:
+def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True) -> bytes:
     """Devuelve el PDF del formulario `form` con los datos escritos encima.
     marks=True agrega etiquetas de dónde firmar (cliente en rojo, asesor en azul)."""
     if form not in SPEC:
@@ -239,6 +280,8 @@ def fill(form: str, data: dict, marks: bool = False) -> bytes:
             for op in ops:
                 kind = op[0]
                 if kind == "sig":
+                    if op[4] == "adv" and adv_sign and form in STAMP_FORMS and _stamp_signature(c, op[2], op[3]):
+                        continue
                     _marker(c, op[2], op[3], op[4], two)
                     continue
                 if kind == "x":
@@ -462,7 +505,7 @@ def advisor_guide(banks: list, two: bool = False) -> list:
             copies = 2 if (two and form in PER_PERSON) else 1
             for _ in range(copies):
                 for (pg, x, top, who) in SIG.get(form, []):
-                    if who == "adv":
+                    if who == "adv" and form not in STAMP_FORMS:
                         out.append((page + pg - 1, b, form, pg))
                 page += n
     return out
