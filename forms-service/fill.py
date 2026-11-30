@@ -202,14 +202,17 @@ _SIG_IMG = None
 def _sig_image():
     global _SIG_IMG
     if _SIG_IMG is None:
-        path = os.environ.get("ADVISOR_SIGNATURE_FILE", "/etc/secrets/firma_adv.png")
-        b64 = os.environ.get("ADVISOR_SIGNATURE_B64", "")
+        candidates = [os.environ.get("ADVISOR_SIGNATURE_FILE", ""), "/etc/secrets/firma_adv.png", "/etc/secrets/firma_adv.b64"]
         raw = None
-        if os.path.exists(path):
-            with open(path, "rb") as f:
-                raw = f.read()
-        elif b64:
-            raw = _b64.b64decode(b64)
+        for path in candidates:
+            if path and os.path.exists(path):
+                with open(path, "rb") as f:
+                    raw = f.read()
+                if not raw.startswith(b"\x89PNG"):          # archivo de texto con base64
+                    raw = _b64.b64decode(b"".join(raw.split()))
+                break
+        if raw is None and os.environ.get("ADVISOR_SIGNATURE_B64"):
+            raw = _b64.b64decode(os.environ["ADVISOR_SIGNATURE_B64"])
         if raw:
             _SIG_IMG = ImageReader(io.BytesIO(raw))
     return _SIG_IMG
