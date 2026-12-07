@@ -251,3 +251,57 @@ async def send(job: str, req: Request):
         smtp.send_message(msg)
     shutil.rmtree(d, ignore_errors=True)
     return {"ok": True, "via": "smtp", "sent_to": to, "attachments": files}
+
+
+# ------------------------------------------------------------------ bot del cuestionario
+import engine as bot_engine
+
+
+@app.post("/bot")
+async def bot_step(req: Request):
+    """Form fields: phone, state (JSON o vacío), text, reply_id, media_id, mime, filename.
+    Devuelve: state_json, messages (lista de strings JSON listos para POST /messages), events_json, done,
+    notify (texto para Yeoshua o vacío), result_json (perfil al terminar)."""
+    _check(req)
+    f = await req.form()
+    phone = (f.get("phone") or "").strip()
+    raw = f.get("state") or ""
+    try:
+        state = json.loads(raw) if raw.strip() else None
+    except ValueError:
+        state = None
+    state = state or bot_engine.new_state(phone)
+    msg = {"text": f.get("text") or "", "reply_id": f.get("reply_id") or ""}
+    if f.get("media_id"):
+        msg["media"] = [{"id": f.get("media_id"), "mime": f.get("mime") or "", "name": f.get("filename") or ""}]
+    state, out = bot_engine.step(state, msg)
+    msgs = []
+    for m in out["messages"]:
+        body = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, **m}
+        msgs.append(json.dumps(body, ensure_ascii=False))
+    notify, result = "", ""
+    for ev in out["events"]:
+        if ev["type"] == "done":
+            p = ev.get("profile") or {}
+            a = ev.get("answers") or {}
+            notify = (f"✅ Cuestionario completo: {a.get('name','')} ({phone}) · {ev.get('minutes')} min\n"
+                      f"Operación: {a.get('op')} · préstamo ~{p.get('loan')} · máx {(p.get('max') or {}).get('max')} "
+                      f"({(p.get('max') or {}).get('limited_by')})\n"
+                      f"T {p.get('T')} ({p.get('T_band')}) · F {p.get('F')} ({p.get('F_band')}) · "
+                      f"{'no tolera' if p.get('I_intolerant') else 'tolera'} inflación\n"
+                      f"Mix: {p.get('mix')} · cuota ~{p.get('payment')}\n"
+                      f"Alertas: {'; '.join(p.get('flags') or []) or 'ninguna'}")
+            result = json.dumps({"phone": phone, "answers": a, "profile": p}, ensure_ascii=False)
+    return {"state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
+            "events_json": json.dumps(out["events"], ensure_ascii=False), "done": bool(out.get("done")),
+            "notify": notify, "result_json": result}
+
+
+@app.post("/bot/prefill")
+async def bot_prefill(req: Request):
+    """JSON {"state": "...", "data": {"net@1": {"value": 14000, "label": {"es": "ingreso neto", ...}}}}"""
+    _check(req)
+    body = await req.json()
+    state = json.loads(body.get("state") or "{}")
+    state = bot_engine.prefill(state, body.get("data") or {})
+    return {"state_json": json.dumps(state, ensure_ascii=False)}
