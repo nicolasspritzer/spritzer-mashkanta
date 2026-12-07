@@ -293,7 +293,7 @@ async def bot_step(req: Request):
                       f"Alertas: {'; '.join(p.get('flags') or []) or 'ninguna'}")
             result = json.dumps({"phone": phone, "answers": a, "profile": p}, ensure_ascii=False)
             s1 = _s1_contract(phone, a, p)
-    return {"s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
+    return {"extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
             "events_json": json.dumps(out["events"], ensure_ascii=False), "done": bool(out.get("done")),
             "notify": notify, "result_json": result}
 
@@ -342,9 +342,32 @@ def _s1_contract(phone, a, p):
 
 @app.post("/bot/prefill")
 async def bot_prefill(req: Request):
-    """JSON {"state": "...", "data": {"net@1": {"value": 14000, "label": {"es": "ingreso neto", ...}}}}"""
+    """Form: phone, state, items (lecturas JSON separadas por |||). Carga los datos y devuelve la siguiente pregunta
+    con el mismo formato que /bot."""
     _check(req)
-    body = await req.json()
-    state = json.loads(body.get("state") or "{}")
-    state = bot_engine.prefill(state, body.get("data") or {})
-    return {"state_json": json.dumps(state, ensure_ascii=False)}
+    f = await req.form()
+    phone = (f.get("phone") or "").strip()
+    try:
+        state = json.loads(f.get("state") or "")
+    except ValueError:
+        return {"state_json": f.get("state") or "", "messages": [], "n": 0, "pre": {}}
+    items = []
+    for chunk in (f.get("items") or "").split("|||"):
+        c = chunk.strip().replace("```json", "").replace("```", "").strip()
+        if not c:
+            continue
+        try:
+            items.append(json.loads(c))
+        except ValueError:
+            m = re.search(r"\{.*\}", c, re.S)
+            if m:
+                try:
+                    items.append(json.loads(m.group(0)))
+                except ValueError:
+                    pass
+    pre = bot_engine.extraction_to_prefill(state, items)
+    state, out = bot_engine.resume_after_extraction(state, pre)
+    msgs = [json.dumps({"messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, **m}, ensure_ascii=False)
+            for m in out["messages"]]
+    return {"state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
+            "pre": pre, "items_read": len(items), "done": bool(out.get("done"))}
