@@ -279,7 +279,7 @@ async def bot_step(req: Request):
     for m in out["messages"]:
         body = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, **m}
         msgs.append(json.dumps(body, ensure_ascii=False))
-    notify, result = "", ""
+    notify, result, s1 = "", "", ""
     for ev in out["events"]:
         if ev["type"] == "done":
             p = ev.get("profile") or {}
@@ -292,9 +292,52 @@ async def bot_step(req: Request):
                       f"Mix: {p.get('mix')} · cuota ~{p.get('payment')}\n"
                       f"Alertas: {'; '.join(p.get('flags') or []) or 'ninguna'}")
             result = json.dumps({"phone": phone, "answers": a, "profile": p}, ensure_ascii=False)
-    return {"state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
+            s1 = _s1_contract(phone, a, p)
+    return {"s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
             "events_json": json.dumps(out["events"], ensure_ascii=False), "done": bool(out.get("done")),
             "notify": notify, "result_json": result}
+
+
+def _s1_contract(phone, a, p):
+    """Traduce las respuestas del bot v2 al contrato viejo de S1 (crea el expediente)."""
+    op = a.get("op") or ""
+    num = lambda v: v if isinstance(v, (int, float)) else ""
+    n = 2 if a.get("buyers") == "couple" or a.get("registered") == "couple" else int(a.get("n") or 1)
+    typ = "refi" if op in ("refi", "any_purpose", "reverse") else (
+        "mejoradores" if a.get("will_sell") in ("sold", "will_sell") or op == "bridge" else (
+            "inversion" if a.get("owns_other") == "full" and a.get("will_sell") == "keep" else "primera"))
+    kind = "refi" if typ == "refi" else ("nueva" if op in ("buy_developer", "dira_behanacha", "self_build") else "segunda_mano")
+    inc = {"salaried": "salaried", "both": "self", "self": "self", "pension": "pension", "foreign": "foreign"}
+    c = {"event": "cuestionario", "phone": phone, "name": a.get("name", ""), "lang": a.get("lang", "es"),
+         "type": typ, "kind": kind, "op_v2": op, "price": num(a.get("price")) or num(a.get("value")), "city": "",
+         "refiBalance": num(a.get("liens")), "resident": "no" if any(a.get(f"status@{i}") == "nonres" for i in range(1, n + 1)) else "si",
+         "oleh": "si" if any(a.get(f"status@{i}") == "oleh" for i in range(1, n + 1)) else "no",
+         "equity": num(a.get("equity")), "gift": "", "abroadFunds": "", "saleProceeds": "", "n": n,
+         "loans": num(a.get("loans")) or 0, "otherMortgage": 0, "alimony": 0, "rentAfter": num(a.get("fixed")) or 0,
+         "overdraft": "no", "returned": "si" if a.get("history") == "yes" else "no", "bdi": "si" if a.get("history") == "yes" else "no",
+         "horizon": {"lt5": "short", "5_10": "mid"}.get(a.get("horizon"), "long"),
+         "extra": {"si": "yes", "puede": "maybe"}.get(a.get("prepay"), "no"),
+         "buffer": p.get("cushion_months", ""), "years": p.get("years", ""),
+         "perfil_v2": json.dumps({k: p.get(k) for k in ("T", "T_band", "I_intolerant", "F", "F_band", "mix", "payment", "flags", "notes")}, ensure_ascii=False)}
+    docs = ["tz", "bank3"]
+    for i in range(1, n + 1):
+        t = a.get(f"inc_type@{i}")
+        c[f"b{i}_age"] = num(a.get(f"age@{i}"))
+        c[f"b{i}_incomeType"] = inc.get(t, "")
+        c[f"b{i}_net"] = num(a.get(f"net@{i}"))
+        c[f"b{i}_seniority"] = int(num(a.get(f"seniority@{i}")) * 12) if num(a.get(f"seniority@{i}")) != "" else ""
+        c[f"b{i}_selfYears"] = num(a.get(f"seniority@{i}")) if t in ("self", "both") else ""
+        c[f"b{i}_indexed"] = "si" if a.get(f"indexed@{i}") == "yes" else "no"
+        docs += {"salaried": ["payslips", "form106"], "both": ["payslips", "shuma", "roeh"], "self": ["shuma", "roeh", "vat"],
+                 "pension": ["pension"], "foreign": ["foreignIncome"]}.get(t, [])
+    if num(a.get("equity")): docs.append("equity")
+    if c["oleh"] == "si": docs.append("oleh")
+    if num(a.get("loans")): docs.append("loans")
+    if typ == "mejoradores": docs.append("currentSale")
+    if op in ("refi", "any_purpose") or a.get("has_mortgage") == "yes": docs.append("mortgageStmt")
+    if a.get("stage") in ("negotiating", "signed", "paid"): docs.append("contract")
+    c["docs_requeridos"] = ",".join(dict.fromkeys(docs))
+    return json.dumps(c, ensure_ascii=False)
 
 
 @app.post("/bot/prefill")
