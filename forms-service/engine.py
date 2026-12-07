@@ -952,6 +952,81 @@ def prefill(state, data):
     return state
 
 
+OP_LBL = {
+    "buy_resale": {"es": "compra de vivienda de segunda mano", "he": "רכישת דירה יד שנייה", "en": "resale home purchase"},
+    "buy_developer": {"es": "compra a constructora", "he": "רכישה מקבלן", "en": "purchase from a developer"},
+    "dira_behanacha": {"es": "compra por דירה בהנחה", "he": "רכישה בדירה בהנחה", "en": "purchase via דירה בהנחה"},
+    "self_build": {"es": "construcción en terreno propio", "he": "בנייה עצמית", "en": "self-build"},
+    "refi": {"es": "refinanciación", "he": "מחזור משכנתא", "en": "refinancing"},
+    "any_purpose": {"es": "préstamo para cualquier fin", "he": "הלוואה לכל מטרה", "en": "any-purpose loan"},
+    "reverse": {"es": "hipoteca inversa", "he": "משכנתא הפוכה", "en": "reverse mortgage"},
+    "bridge": {"es": "préstamo puente", "he": "הלוואת גישור", "en": "bridge loan"},
+}
+T_TXT = {
+    "baja": {"es": "baja: te conviene una cuota estable y previsible", "he": "נמוכה: מתאים לך החזר יציב וצפוי", "en": "low: a stable, predictable payment suits you"},
+    "media": {"es": "media: puedes aceptar algo de movimiento en la cuota a cambio de pagar menos", "he": "בינונית: אפשר לקבל תנודה מסוימת בהחזר תמורת עלות נמוכה יותר", "en": "medium: you can accept some movement in exchange for paying less"},
+    "alta": {"es": "alta: tienes margen para aprovechar tramos variables", "he": "גבוהה: יש לך מרווח לנצל מסלולים משתנים", "en": "high: you have room to use variable tracks"},
+}
+F_TXT = {
+    "baja": {"es": "baja: es probable que mantengas el préstamo muchos años", "he": "נמוכה: סביר שתחזיק/י בהלוואה שנים רבות", "en": "low: you'll likely keep the loan for many years"},
+    "media": {"es": "media: puede que adelantes pagos o cambies algo en el camino", "he": "בינונית: ייתכן שתקדים/י תשלומים או תשנה/י משהו בדרך", "en": "medium: you may prepay or change something along the way"},
+    "alta": {"es": "alta: es probable que adelantes pagos o cierres antes; te conviene poder salir sin costo", "he": "גבוהה: סביר שתקדים/י פירעון; חשוב לך לצאת בלי עמלה", "en": "high: you'll likely prepay or exit early; penalty-free exits matter"},
+}
+
+
+def client_summary(state, prof):
+    lang = state["lang"] or "es"
+    a, s = state["a"], ctx(state)
+    L = lambda es, he, en: {"es": es, "he": he, "en": en}[lang]
+    lines = [L("*Tu análisis, {n}*", "*הניתוח שלך, {n}*", "*Your analysis, {n}*").format(n=A(a, "name") or "")]
+    lines.append("")
+    lines.append(L("*Lo que nos contaste*", "*מה שסיפרת לנו*", "*What you told us*"))
+    lines.append("• " + L("Operación", "עסקה", "Transaction") + ": " + OP_LBL.get(A(a, "op"), {}).get(lang, ""))
+    if num(A(a, "price")):
+        lines.append("• " + L("Precio", "מחיר", "Price") + f": {fmt(A(a, 'price'))} ₪")
+    if num(A(a, "value")):
+        lines.append("• " + L("Valor de la propiedad", "שווי הנכס", "Property value") + f": {fmt(A(a, 'value'))} ₪")
+    lines.append("• " + L("Titulares", "לווים", "Borrowers") + f": {s['n']}")
+    if prof.get("income"):
+        lines.append("• " + L("Ingreso neto del hogar", "הכנסה נטו של משק הבית", "Household net income") + f": {fmt(prof['income'])} ₪")
+    other = num(A(a, "loans")) + num(A(a, "fixed"))
+    lines.append("• " + L("Otros compromisos mensuales", "התחייבויות חודשיות אחרות", "Other monthly commitments") + f": {fmt(other)} ₪")
+    if num(A(a, "equity")):
+        lines.append("• " + L("Capital propio", "הון עצמי", "Equity") + f": {fmt(A(a, 'equity'))} ₪")
+    if prof.get("loan"):
+        lines.append("• " + L("Préstamo estimado", "הלוואה משוערת", "Estimated loan") + f": ~{fmt(prof['loan'])} ₪ · {prof.get('years')} " + X["years_unit"][lang])
+    lines.append("")
+    lines.append(L("*Tu perfil*", "*הפרופיל שלך*", "*Your profile*"))
+    if prof.get("T_band"):
+        lines.append("• " + L("Tolerancia a cambios en la cuota", "סבילות לשינויים בהחזר", "Tolerance to payment changes") + ": " + T_TXT[prof["T_band"]][lang])
+        lines.append("• " + L("Flexibilidad", "גמישות", "Flexibility") + ": " + F_TXT[prof["F_band"]][lang])
+        lines.append("• " + L("Inflación", "אינפלציה", "Inflation") + ": " + (
+            L("prefieres que la deuda no se indexe", "עדיף לך שהחוב לא יהיה צמוד", "you prefer an unindexed debt") if prof.get("I_intolerant")
+            else L("puedes convivir con tramos indexados si conviene", "אפשר לשקול מסלולים צמודים אם משתלם", "indexed tracks are acceptable if worthwhile")))
+    mix = prof.get("mix") or {}
+    if mix:
+        names = {"klatz": L("Tasa fija sin indexar (קל\"צ)", "קבועה לא צמודה (קל\"צ)", "Fixed, unindexed (קל\"צ)"),
+                 "prime": L("פריים", "פריים", "Prime (פריים)"),
+                 "var5": L("Variable cada 5 años sin indexar", "משתנה כל 5 לא צמודה", "Variable every 5 years, unindexed")}
+        lines.append("")
+        lines.append(L("*Tu mix teórico ideal*", "*התמהיל התיאורטי האידיאלי שלך*", "*Your theoretical ideal mix*"))
+        for k in ("klatz", "prime", "var5"):
+            if mix.get(k):
+                lines.append(f"• {round(mix[k] * 100)}% {names[k]}")
+        if prof.get("payment"):
+            lines.append(L("Cuota inicial estimada", "החזר התחלתי משוער", "Estimated starting payment") + f": ~{fmt(prof['payment'])} ₪")
+    lines.append("")
+    lines.append(L("Este mix es teórico: en la llamada Yeoshua lo ajusta con las ofertas reales de los bancos y te explica el porqué de cada decisión.",
+                   "התמהיל תיאורטי: בשיחה יהושע יתאים אותו להצעות האמיתיות של הבנקים ויסביר כל החלטה.",
+                   "This mix is theoretical: on the call Yeoshua will fine-tune it with real bank offers and explain each decision."))
+    if prof.get("flags"):
+        lines.append(L("Hay {k} punto(s) que conviene revisar juntos en la llamada.", "יש {k} נקודות שכדאי לעבור עליהן יחד בשיחה.",
+                       "There are {k} point(s) worth reviewing together on the call.").format(k=len(prof["flags"])))
+    lines.append(L("Yeoshua te contacta dentro de las próximas 24-48 horas.", "יהושע ייצור איתך קשר תוך 24-48 שעות.",
+                   "Yeoshua will contact you within 24-48 hours."))
+    return "\n".join(lines)
+
+
 def finish(state, events):
     lang = state["lang"] or "es"
     a = state["a"]
@@ -960,17 +1035,10 @@ def finish(state, events):
     except Exception as e:      # el resumen no puede romper el cierre
         prof = {"error": str(e)}
     state["profile"] = prof
-    amt = prof.get("loan")
-    op_lbl = {"es": "operación", "he": "עסקה", "en": "transaction"}[lang]
-    lines = []
-    if A(a, "price"):
-        lines.append({"es": "precio", "he": "מחיר", "en": "price"}[lang] + f" {fmt(A(a, 'price'))} ₪")
-    if amt:
-        lines.append({"es": "préstamo estimado", "he": "הלוואה משוערת", "en": "estimated loan"}[lang] + f" {fmt(amt)} ₪")
-    if prof.get("payment"):
-        lines.append({"es": "cuota estimada", "he": "החזר משוער", "en": "estimated payment"}[lang] + f" ~{fmt(prof['payment'])} ₪")
-    resumen = "; ".join(lines) or op_lbl
-    q, _ = tx("P12.3", lang, nombre=A(a, "name") or "", resumen=resumen)
+    try:
+        q = client_summary(state, prof)
+    except Exception:
+        q, _ = tx("P12.3", lang, nombre=A(a, "name") or "", resumen="")
     state["done"] = True
     state["pending"] = None
     a["summary"] = True
