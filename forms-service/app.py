@@ -284,13 +284,21 @@ async def bot_step(req: Request):
         if ev["type"] == "done":
             p = ev.get("profile") or {}
             a = ev.get("answers") or {}
-            notify = (f"✅ Cuestionario completo: {a.get('name','')} ({phone}) · {ev.get('minutes')} min\n"
-                      f"Operación: {a.get('op')} · préstamo ~{p.get('loan')} · máx {(p.get('max') or {}).get('max')} "
-                      f"({(p.get('max') or {}).get('limited_by')})\n"
-                      f"T {p.get('T')} ({p.get('T_band')}) · F {p.get('F')} ({p.get('F_band')}) · "
-                      f"{'no tolera' if p.get('I_intolerant') else 'tolera'} inflación\n"
-                      f"Mix: {p.get('mix')} · cuota ~{p.get('payment')}\n"
-                      f"Alertas: {'; '.join(p.get('flags') or []) or 'ninguna'}")
+            mx = p.get("max") or {}
+            g = lambda k: a.get(k, "")
+            notify = "\n".join([
+                f"✅ Cuestionario completo: {g('name')} ({phone}) · {ev.get('minutes')} min",
+                f"Operación: {g('op')} · etapa {g('stage')} · precio {g('price') or g('value')} · préstamo ~{p.get('loan')} a {p.get('years')} años",
+                f"Tope: {mx.get('max')} (limita {mx.get('limited_by')}; LTV {mx.get('ltv')} {mx.get('ltv_reason')}; por valor {mx.get('by_value')}, por ingreso {mx.get('by_income')}, cuota máx {mx.get('max_payment')})",
+                f"Capital: declarado {mx.get('equity_declared')} · necesario {mx.get('equity_needed')} · faltan {mx.get('equity_gap')}",
+                f"Ingreso neto {p.get('income')} · otras cuotas {g('loans')} + {g('fixed')} · gastos {g('expenses')} · líquido {g('liquid')} ({p.get('cushion_months')} meses)",
+                f"Horizonte {g('horizon')} · plata esperada {g('em_amount')} {g('em_cert')} {g('em_when')} · prepago {g('prepay')} · baja de ingresos {g('inc_drop')} {g('drop_amt')} {g('drop_kind')}",
+                f"P10.1 {g('p10_1')} · P10.2 {g('p10_2')} · P10.3 {g('p10_3')} · cómoda {g('pay_comf')} / máx {g('pay_max')}",
+                f"T {p.get('T')} ({p.get('T_band')}) · F {p.get('F')} ({p.get('F_band')}) · {'NO tolera' if p.get('I_intolerant') else 'tolera'} inflación",
+                f"Mix: {p.get('mix')} · cuota ~{p.get('payment')} · estrés esperable {p.get('stress_expected')} / duro {p.get('stress_hard')}",
+                f"Notas: {'; '.join(p.get('notes') or []) or '-'}",
+                f"Alertas: {'; '.join(p.get('flags') or []) or 'ninguna'}",
+                "(El cliente recibió su análisis con el mix teórico, sin puntajes ni alertas.)"])
             result = json.dumps({"phone": phone, "answers": a, "profile": p}, ensure_ascii=False)
             s1 = _s1_contract(phone, a, p)
     return {"extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
