@@ -463,6 +463,8 @@ def profile(state):
     p10_1 = A(a, "p10_1") or "no_se"
     p10_1 = p10_1 if p10_1 in calc.P10_1_PTS else "no_se"
     Tsc = calc.score_T(cushion, p10_1, A(a, "p10_2") or "fija", stab, pen)
+    T_parts = {"colchón": calc.score_cushion_months(cushion), "P10.1": calc.P10_1_PTS[p10_1],
+               "P10.2": calc.P10_2_PTS.get(A(a, "p10_2") or "fija", 0), "estabilidad": stab, "baja de ingresos": pen}
     retires = any((v or 0) + years >= 67 for v in s["_all"]("age"))
     intol = calc.inflation_intolerant(A(a, "p10_3") or "", A(a, "horizon") or "",
                                       A(a, "inc_drop") == "yes" and A(a, "drop_kind") == "permanent"
@@ -471,11 +473,15 @@ def profile(state):
     surplus = max(0.0, income - exp - calc.mix_payment(amt, calc.REF_MIX, years)) / income if exp else 0.0
     Fsc = calc.score_F(A(a, "horizon") or "no_se", num(A(a, "em_amount")), amt, A(a, "em_cert") or "",
                        A(a, "em_when") or "", A(a, "prepay") or "no", surplus)
+    F_parts = {"horizonte": calc.HORIZON_PTS.get(A(a, "horizon") or "no_se", 1.5)}
+    if num(A(a, "em_amount")) and A(a, "em_cert"):
+        F_parts["plata esperada"] = calc.EXPECTED_MONEY[calc.size_bucket(num(A(a, "em_amount")) / amt)][A(a, "em_cert")] * calc.WHEN_MULT.get(A(a, "em_when") or "", 1.0)
+    F_parts["prepago"] = round(Fsc - sum(F_parts.values()), 2)
     mix = calc.build_mix(amt, years, Tsc, Fsc, income=income, comfortable=num(A(a, "pay_comf")),
                          max_abs=num(A(a, "pay_max")), horizon=A(a, "horizon") or "", intolerant=intol,
                          foreign_income_share=0.6 if s["_any"]("currency", "other") else 0)
     return {"loan": round(amt), "years": years, "income": round(income), "cushion_months": round(cushion, 1),
-            "T": Tsc, "T_band": calc.band(Tsc), "I_intolerant": intol, "F": Fsc, "F_band": calc.band(Fsc),
+            "T": Tsc, "T_band": calc.band(Tsc), "T_parts": T_parts, "F_parts": F_parts, "surplus_ratio": round(surplus, 3), "I_intolerant": intol, "F": Fsc, "F_band": calc.band(Fsc),
             "max": tm, **mix, "rates_month": calc.PARAMS["rates_month"]}
 
 
