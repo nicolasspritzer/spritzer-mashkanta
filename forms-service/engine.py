@@ -725,7 +725,17 @@ def step(state, msg):
             state["lang"] = lg
             state["a"]["lang"] = lg
 
-    # avanzar: mandar nodos "info" seguidos y la siguiente pregunta
+    if state.get("waiting_extraction"):
+        if state.get("extract_requested"):
+            state["extract_requested"] = False
+            return state, {"messages": out + [wa_text(X["docs_reading"][lang])], "events": events, "done": False}
+        state["waiting_extraction"] = False   # el cliente escribió antes de que terminara la lectura: seguimos sin precarga
+    out = advance(state, out, events)
+    return state, {"messages": out, "events": events, "done": state.get("done", False)}
+
+
+def advance(state, out, events):
+    """Manda los nodos 'info' seguidos y la siguiente pregunta."""
     while True:
         nd, key, i = next_node(state)
         if nd is None:
@@ -737,11 +747,25 @@ def step(state, msg):
         if nd.kind == "final":
             out += finish(state, events)
             break
-        if nd.kind == "docs" and nd.id == "docs_core" and state.get("waiting_extraction"):
-            break
         out += ask(state, nd, key, i)
         state["pending"] = key
         break
+    return out
+
+
+def resume_after_extraction(state, data):
+    """Llamado por /bot/prefill: carga los datos leídos y manda la siguiente pregunta."""
+    prefill(state, data)
+    state["waiting_extraction"] = False
+    events = []
+    lang = state.get("lang") or "es"
+    out = []
+    n = len(state["pre"])
+    if n:
+        out.append(wa_text({"es": f"Listo ✅ Leímos tus documentos y encontramos {n} datos. Te los vamos a mostrar para que confirmes cada uno.",
+                            "he": f"מוכן ✅ קראנו את המסמכים ומצאנו {n} נתונים. נציג לך אותם לאישור אחד-אחד.",
+                            "en": f"Done ✅ We read your documents and found {n} figures. We'll show each one for you to confirm."}[lang]))
+    out = advance(state, out, events)
     return state, {"messages": out, "events": events, "done": state.get("done", False)}
 
 
@@ -762,7 +786,7 @@ def absorb(state, text, rid, events):
         if rid == "conf|no":
             state["pre"].pop(key, None)
             state["conf"] = None
-            return X["conf_no"][lang]
+            return None
         state["pre"].pop(key, None)
         state["conf"] = None   # escribió otro número: lo tomamos como corrección
     code = rid.split("|", 1)[1] if "|" in rid and rid.split("|", 1)[0] in (nd.id, "lang") else None
@@ -830,16 +854,100 @@ def absorb(state, text, rid, events):
                 return X["docs_none"][lang]
             put({"files": n})
             if nd.id == "docs_core":
+                state["waiting_extraction"] = True
+                state["extract_requested"] = True
                 events.append({"type": "extract", "files": [d for d in state["docs"] if d["stage"] == "core"]})
             return None
         return X["docs_none"][lang] if not state["docs"] else None
     return None
 
 
+PRE_LABEL = {
+    "age": {"es": "edad", "he": "גיל", "en": "age"},
+    "net": {"es": "ingreso neto mensual", "he": "הכנסה נטו חודשית", "en": "monthly net income"},
+    "seniority": {"es": "años en el trabajo", "he": "שנות ותק", "en": "years at the job"},
+    "loans": {"es": "cuotas mensuales de otros préstamos", "he": "החזרים חודשיים של הלוואות אחרות", "en": "monthly payments on other loans"},
+    "price": {"es": "precio de compra", "he": "מחיר הרכישה", "en": "purchase price"},
+    "liens": {"es": "saldo de la hipoteca actual", "he": "יתרת המשכנתא הקיימת", "en": "current mortgage balance"},
+    "equity": {"es": "capital propio", "he": "הון עצמי", "en": "equity"},
+    "liquid": {"es": "ahorro líquido", "he": "חיסכון נזיל", "en": "liquid savings"},
+}
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", "")) if v not in (None, "", "null") else None
+    except ValueError:
+        return None
+
+
+def extraction_to_prefill(state, items):
+    """items: lista de dicts devueltos por la lectura de cada documento -> {clave: {"value": ...}}"""
+    from datetime import date
+    a = state["a"]
+    people = {}   # índice de titular -> datos
+    hh = {"loans": [], "price": [], "liens": [], "savings": []}
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        idx = 1 if it.get("titular_principal") in (True, "true", None, "") else 2
+        p = people.setdefault(idx, {"nets": [], "birth": None, "start": None, "annual": {}})
+        t = it.get("tipo") or ""
+        if it.get("fecha_nacimiento"):
+            p["birth"] = it["fecha_nacimiento"]
+        if t in ("payslip", "pension") and _num(it.get("neto_mensual")):
+            p["nets"].append(_num(it["neto_mensual"]))
+        if it.get("fecha_inicio_trabajo"):
+            p["start"] = it["fecha_inicio_trabajo"]
+        if t in ("shuma", "roeh") and _num(it.get("ingreso_anual")):
+            p["annual"][str(it.get("anio") or len(p["annual"]))] = _num(it["ingreso_anual"])
+        if t == "bank" and _num(it.get("cuotas_prestamos_mensuales")) is not None:
+            hh["loans"].append(_num(it["cuotas_prestamos_mensuales"]))
+        if _num(it.get("precio")):
+            hh["price"].append(_num(it["precio"]))
+        if _num(it.get("saldo_hipoteca")):
+            hh["liens"].append(_num(it["saldo_hipoteca"]))
+        if t == "savings" and _num(it.get("saldo_ahorros")):
+            hh["savings"].append(_num(it["saldo_ahorros"]))
+    out = {}
+    today = date.today()
+    for i, p in people.items():
+        if p["birth"]:
+            try:
+                d, m, y = [int(x) for x in re.split(r"[/.-]", p["birth"])[:3]]
+                out[f"age@{i}"] = {"value": today.year - y - ((today.month, today.day) < (m, d))}
+            except Exception:
+                pass
+        if p["nets"]:
+            out[f"net@{i}"] = {"value": round(sum(p["nets"]) / len(p["nets"]))}
+        elif p["annual"]:
+            last = sorted(p["annual"].items())[-1][1]
+            out[f"net@{i}"] = {"value": round(last)}
+        if p["start"]:
+            try:
+                y, m = [int(x) for x in p["start"].split("-")[:2]]
+                out[f"seniority@{i}"] = {"value": max(0, round((today.year - y) + (today.month - m) / 12))}
+            except Exception:
+                pass
+    if hh["loans"]:
+        out["loans"] = {"value": round(max(hh["loans"]))}
+    if hh["price"]:
+        out["price"] = {"value": round(hh["price"][-1])}
+    if hh["liens"]:
+        out["liens"] = {"value": round(hh["liens"][-1])}
+    if hh["savings"]:
+        k = "equity" if A(a, "op") in BUY else "liquid"
+        out[k] = {"value": round(sum(hh["savings"]))}
+    for v in out.values():
+        v["value"] = v["value"] if v["value"] else None
+    return {k: v for k, v in out.items() if v["value"]}
+
+
 def prefill(state, data):
     """Carga datos leídos de los documentos: {"net@1": {"value":..., "label": {"es":..}}, ...}"""
     for k, v in (data or {}).items():
         if k not in state["a"] and v and v.get("value"):
+            v.setdefault("label", PRE_LABEL.get(k.split("@")[0], {}))
             state["pre"][k] = v
     return state
 
