@@ -1,0 +1,402 @@
+"""
+Cálculos del motor hipotecario (v2, aprobado 7/12/2026).
+
+Todo es determinista: el mismo input da el mismo output. Las tasas y supuestos
+viven en PARAMS y se actualizan una vez por mes (promedios del Banco de Israel).
+"""
+from __future__ import annotations
+from dataclasses import dataclass, field
+
+# ---------------------------------------------------------------- parámetros
+PARAMS = {
+    "rates_month": "2026-10",          # mes de los promedios BoI
+    "boi_rate": 3.25,
+    "prime": 4.75,                     # BoI + 1,5
+    "rate": {                          # tasa promedio por tramo (%)
+        "klatz": 4.81,                 # קל"צ
+        "prime": 4.18,                 # פריים (prime − 0,57)
+        "var5": 4.53,                  # משתנה לא צמודה כל 5
+        "katz": 3.33,                  # ק"צ (+ inflación)
+        "var5_idx": 3.35,              # משתנה צמודה כל 5 (+ inflación)
+    },
+    "inflation_expected": 2.1,
+    "pti_target": 0.40,                # objetivo práctico cuota/ingreso
+    "pti_legal": 0.50,
+    "max_years": 30,
+    "bank_age_limit": 80,              # edad a la que debe terminar de pagar el titular mayor (a confirmar por banco)
+    "purchase_costs_pct": 0.03,        # gastos de compra estimados sobre el precio
+    "reverse_min_age": 60,
+    "dira_behanacha_cap": 2_100_000,
+    "dira_behanacha_min_equity": 100_000,
+    "any_purpose_extra_cap": 200_000,  # lo que pase del 50% en cualquier fin
+}
+
+REF_MIX = {"klatz": 1 / 3, "prime": 1 / 3, "var5": 1 / 3}     # mix de referencia (P9.6, P10.1, P11.5)
+B_MIX = {"klatz": 0.34, "prime": 0.40, "var5": 0.26}          # mix "normal" de P10.2
+
+SCEN = {   # desplazamientos de tasa (puntos) para פריים y ancla de la variable
+    "reasonable_good": (-1.0, -1.0),
+    "reasonable_bad": (+1.5, +1.5),
+    "extreme_good": (-1.5, -1.5),
+    "extreme_bad": (+2.5, +2.5),
+    "stress_expected": (+1.5, +1.5),
+    "stress_hard": (+2.5, +2.5),
+}
+
+
+# ---------------------------------------------------------------- básicos
+def pmt(principal: float, annual_rate: float, years: float) -> float:
+    """Cuota mensual שפיצר."""
+    n = round(years * 12)
+    if principal <= 0 or n <= 0:
+        return 0.0
+    r = annual_rate / 100 / 12
+    if r == 0:
+        return principal / n
+    return principal * r / (1 - (1 + r) ** -n)
+
+
+def balance_after(principal: float, annual_rate: float, years: float, months: int) -> float:
+    """Saldo שפיצר después de `months` pagos."""
+    n = round(years * 12)
+    r = annual_rate / 100 / 12
+    p = pmt(principal, annual_rate, years)
+    if r == 0:
+        return principal - p * months
+    return principal * (1 + r) ** months - p * ((1 + r) ** months - 1) / r
+
+
+def annuity_factor(annual_rate: float, years: float) -> float:
+    """Monto de préstamo que sostiene 1 ₪ de cuota."""
+    n = round(years * 12)
+    r = annual_rate / 100 / 12
+    if n <= 0:
+        return 0.0
+    return n if r == 0 else (1 - (1 + r) ** -n) / r
+
+
+def rates(params=None) -> dict:
+    return dict((params or PARAMS)["rate"])
+
+
+# ---------------------------------------------------------------- mix y escenarios
+def mix_rate(mix: dict, params=None) -> float:
+    rt = rates(params)
+    return sum(share * rt[k] for k, share in mix.items())
+
+
+def mix_payment(amount: float, mix: dict, years: float, params=None,
+                prime_shift: float = 0.0, anchor_shift: float = 0.0) -> float:
+    """Cuota mensual del mix.
+
+    Escenario: el פריים se mueve desde el inicio (refleja la cuota una vez que el BoI
+    movió la tasa); la variable cada 5 se recalcula en el mes 60 sobre su saldo, con el
+    ancla desplazada. Devuelve la cuota en régimen (después del recambio si hay shift).
+    """
+    rt = rates(params)
+    total = 0.0
+    for k, share in mix.items():
+        part = amount * share
+        if part <= 0:
+            continue
+        if k == "prime":
+            total += pmt(part, rt["prime"] + prime_shift, years)
+        elif k in ("var5", "var5_idx") and anchor_shift and years > 5:
+            bal = balance_after(part, rt[k], years, 60)
+            total += pmt(bal, rt[k] + anchor_shift, years - 5)
+        else:
+            total += pmt(part, rt[k], years)
+    return total
+
+
+def scenario_payment(amount, mix, years, scen: str, params=None) -> float:
+    ps, an = SCEN[scen]
+    return mix_payment(amount, mix, years, params, ps, an)
+
+
+# ---------------------------------------------------------------- tope de financiación
+@dataclass
+class Case:
+    op: str = "buy_resale"          # buy_resale | buy_developer | dira_behanacha | self_build | refi | any_purpose | reverse | bridge
+    owns_other: str = "no"          # no | full | share | unknown   (P3.1)
+    will_sell: str = ""             # sold | will_sell | keep | unknown (P3.2)
+    resident: bool = True           # False = תושב חוץ
+    price: float = 0.0              # P4.1
+    appraisal: float = 0.0          # P4.2 (0 = no hay)
+    value: float = 0.0              # P4.4 / PB0.1 (propiedad existente)
+    liens: float = 0.0              # P4.5 / PB0.6 saldo de deudas sobre la propiedad
+    needed: float = 0.0             # P4.6
+    ages: list = field(default_factory=list)       # P5.1
+    net_incomes: list = field(default_factory=list)  # P6.2 (mensual neto por titular)
+    other_payments: float = 0.0     # P6.6 + P6.7
+    equity: float = 0.0             # P7.1
+    costs_deducted: bool = False    # P7.3
+    years_wanted: float = 0.0       # derivado de P9.6 / P11.2 (0 = máximo)
+
+
+def ltv(case: Case) -> tuple[float, str]:
+    """Porcentaje máximo y su motivo."""
+    if not case.resident:
+        return 0.50, "no residente"
+    if case.op == "any_purpose":
+        return 0.70, "cualquier fin (lo que pase del 50% con tope de 200k)"
+    if case.op in ("refi",):
+        return 0.75, "refinanciación (se mantiene el destino original; a confirmar)"
+    if case.owns_other == "no":
+        return 0.75, "vivienda única"
+    if case.owns_other in ("share", "unknown"):
+        return 0.75, "provisorio 75%: parte o dato dudoso, revisar en la llamada"
+    if case.will_sell in ("sold", "will_sell"):
+        return 0.70, "vivienda de reemplazo"
+    return 0.50, "inversión / segunda vivienda"
+
+
+def max_years(case: Case, params=None) -> float:
+    p = params or PARAMS
+    yrs = p["max_years"]
+    if case.ages:
+        yrs = min(yrs, max(0, p["bank_age_limit"] - max(case.ages)))
+    if case.years_wanted:
+        yrs = min(yrs, case.years_wanted)
+    return yrs
+
+
+def cap_by_value(case: Case, params=None) -> float:
+    p = params or PARAMS
+    pct, _ = ltv(case)
+    if case.op == "dira_behanacha":
+        val = min(case.appraisal or case.price, p["dira_behanacha_cap"])
+        return max(0.0, min(0.75 * val, case.price - p["dira_behanacha_min_equity"]))
+    if case.op in ("refi", "any_purpose", "reverse", "bridge"):
+        base = case.appraisal or case.value
+    else:
+        base = min(x for x in (case.price, case.appraisal) if x) if (case.price or case.appraisal) else 0
+    cap = pct * base
+    if case.op == "any_purpose":
+        cap = min(cap, 0.50 * base + p["any_purpose_extra_cap"])
+    return max(0.0, cap - (case.liens if case.op in ("any_purpose",) else 0))
+
+
+def cap_by_income(case: Case, years: float, params=None, rate: float | None = None) -> tuple[float, float]:
+    """(monto máximo, cuota máxima) según ingreso. Método conservador: % del ingreso − otras cuotas."""
+    p = params or PARAMS
+    income = sum(case.net_incomes)
+    max_pay = max(0.0, income * p["pti_target"] - case.other_payments)
+    r = rate if rate is not None else mix_rate(REF_MIX, p)
+    return max_pay * annuity_factor(r, years), max_pay
+
+
+def theoretical_max(case: Case, params=None) -> dict:
+    p = params or PARAMS
+    yrs = max_years(case, p)
+    by_val = cap_by_value(case, p)
+    by_inc, max_pay = cap_by_income(case, yrs, p)
+    limit = min(by_val, by_inc)
+    out = {
+        "ltv": ltv(case)[0], "ltv_reason": ltv(case)[1],
+        "years": yrs, "by_value": round(by_val), "by_income": round(by_inc),
+        "max_payment": round(max_pay), "max": round(limit),
+        "limited_by": "ingreso" if by_inc < by_val else "valor",
+        "base_provisional": bool(case.price and not case.appraisal),
+    }
+    if case.op not in ("refi", "any_purpose", "reverse"):
+        costs = 0 if case.costs_deducted else case.price * p["purchase_costs_pct"]
+        needed_equity = case.price + costs - limit
+        out.update({"costs": round(costs), "equity_needed": round(needed_equity),
+                    "equity_declared": round(case.equity),
+                    "equity_gap": round(max(0.0, needed_equity - case.equity))})
+    return out
+
+
+# ---------------------------------------------------------------- números que ve el cliente
+def numbers_p10_1(amount, years, params=None):
+    x = mix_payment(amount, REF_MIX, years, params)
+    return {"X": round(x, -1), "X15": round(x * 1.15, -1)}
+
+
+def numbers_p10_2(amount, years, params=None):
+    a = mix_payment(amount, {"klatz": 1.0}, years, params)
+    b = mix_payment(amount, B_MIX, years, params)
+    rg = scenario_payment(amount, B_MIX, years, "reasonable_good", params)
+    rb = scenario_payment(amount, B_MIX, years, "reasonable_bad", params)
+    eg = scenario_payment(amount, B_MIX, years, "extreme_good", params)
+    eb = scenario_payment(amount, B_MIX, years, "extreme_bad", params)
+    r10 = lambda v: int(round(v, -1))
+    return {"A": r10(a), "B": r10(b), "AB": r10(a - b),
+            "R1": r10(a - rg), "R2": r10(rb - a), "E1": r10(a - eg), "E2": r10(eb - a)}
+
+
+def numbers_p9_6(amount, params=None):
+    out = {}
+    for y in (20, 30):
+        x = mix_payment(amount, REF_MIX, y, params)
+        out[f"X{y}"] = int(round(x, -1))
+        out[f"T{y}"] = int(round(x * y * 12, -3))
+    return out
+
+
+def numbers_p11_5(amount, years, params=None):
+    r = mix_rate(REF_MIX, params)
+    x = pmt(amount, r, years)
+    n = round(years * 12)
+    first_equal_principal = amount / n + amount * r / 100 / 12
+    total_spitzer = x * n
+    total_equal = amount + amount * r / 100 / 12 * (n + 1) / 2
+    return {"X": int(round(x, -1)), "Y": int(round(first_equal_principal, -1)),
+            "Z": int(round(total_spitzer - total_equal, -3))}
+
+
+# ---------------------------------------------------------------- perfil T / I / F
+def score_cushion_months(months: float) -> float:
+    if months >= 12: return 5.0
+    if months >= 6: return 3.5
+    if months >= 3: return 2.0
+    return 0.0
+
+
+P10_1_PTS = {"no_afecta": 3.0, "me_ajusto": 2.0, "me_cuesta": 0.5, "no_podria": 0.0, "no_se": 0.5}
+P10_2_PTS = {"mix": 2.0, "fija": 0.0}
+
+
+def score_stability(kind: str, *, public_or_permanent: bool = False, years: float = 0,
+                    temp: bool = False, yearly_incomes: list | None = None) -> float:
+    """Estabilidad 0-2 (calculada, no preguntada)."""
+    if kind == "salaried":
+        if temp or years < 2:
+            return 0.5
+        if public_or_permanent and years >= 5:
+            return 2.0
+        return 1.5
+    if kind == "self":
+        inc = [v for v in (yearly_incomes or []) if v]
+        if len(inc) < 2 or years < 2:
+            return 0.0
+        mean = sum(inc) / len(inc)
+        var = max(abs(v - mean) for v in inc) / mean if mean else 1
+        if var < 0.15: return 1.5
+        if var <= 0.35: return 1.0
+        return 0.0
+    if kind == "pension":
+        return 2.0
+    return 0.5
+
+
+def income_drop_penalty(pti_after: float, temporary: bool, starts_in_years: float) -> float:
+    if pti_after < 0.30: pen = -1.0
+    elif pti_after <= 0.40: pen = -2.0
+    else: pen = -3.0
+    if temporary or starts_in_years > 5:
+        pen /= 2
+    return pen
+
+
+def score_T(cushion_months, p10_1, p10_2, stability, drop_penalty=0.0) -> float:
+    t = score_cushion_months(cushion_months) + P10_1_PTS[p10_1] + P10_2_PTS[p10_2] + stability + drop_penalty
+    return max(0.0, min(12.0, t))
+
+
+def band(score: float) -> str:
+    return "baja" if score <= 4 else ("media" if score <= 8 else "alta")
+
+
+def inflation_intolerant(p10_3: str, horizon: str, income_drop_permanent_in_term: bool,
+                         salary_indexed: str, retires_in_term: bool) -> bool:
+    return (p10_3 == "me_molesta" or horizon in ("gt10", "forever") or income_drop_permanent_in_term
+            or (salary_indexed == "no" and retires_in_term))
+
+
+EXPECTED_MONEY = {   # tamaño (% del préstamo) × certeza
+    "gt25": {"segura": 4.0, "probable": 3.0, "posible": 1.5},
+    "15_25": {"segura": 3.5, "probable": 2.5, "posible": 1.0},
+    "5_15": {"segura": 2.5, "probable": 1.5, "posible": 0.5},
+    "lt5": {"segura": 1.0, "probable": 0.5, "posible": 0.0},
+}
+WHEN_MULT = {"lt5": 1.0, "5_10": 0.6, "gt10": 0.25}
+HORIZON_PTS = {"lt5": 4.0, "5_10": 2.5, "gt10": 1.0, "forever": 0.0, "no_se": 1.5}
+
+
+def size_bucket(pct: float) -> str:
+    if pct > 0.25: return "gt25"
+    if pct >= 0.15: return "15_25"
+    if pct >= 0.05: return "5_15"
+    return "lt5"
+
+
+def score_F(horizon, money_amount=0.0, loan=1.0, certainty="", when="", prepay="no", surplus_ratio=0.0) -> float:
+    f = HORIZON_PTS.get(horizon, 1.5)
+    if money_amount and certainty:
+        f += EXPECTED_MONEY[size_bucket(money_amount / loan)][certainty] * WHEN_MULT.get(when, 1.0)
+    intent = {"si": 2.0, "puede": 1.0, "no": 0.0}.get(prepay, 0.0)
+    if intent:
+        cap = 2.0 if surplus_ratio >= 0.15 else (1.0 if surplus_ratio >= 0.05 else 0.0)
+        f += intent + cap
+    return max(0.0, min(12.0, f))
+
+
+# ---------------------------------------------------------------- mix y reglas duras
+BASE_MIX = {
+    "baja": {"klatz": 0.50, "prime": 0.20, "var5": 0.30},
+    "media": {"klatz": 0.34, "prime": 0.33, "var5": 0.33},
+    "alta": {"klatz": 0.34, "prime": 0.40, "var5": 0.26},
+}
+
+
+def build_mix(amount, years, T, F, *, income, comfortable, max_abs, horizon, intolerant,
+              zakaut=0.0, foreign_income_share=0.0, params=None) -> dict:
+    p = params or PARAMS
+    mix = dict(BASE_MIX[band(T)])
+    notes, flags = [], []
+    short_fixed = False
+    if band(F) == "alta":
+        move = min(0.125, mix["var5"])
+        mix["var5"] -= move; mix["prime"] += move
+        short_fixed = True
+        notes.append("F alta: 12,5% de variable cada 5 → פריים; plazo del קל\"צ más corto")
+    if horizon == "lt5":
+        extra = mix["klatz"] - 0.34
+        if extra > 0:
+            mix["klatz"] = 0.34; mix["prime"] += extra
+        short_fixed = True
+        notes.append("horizonte < 5 años: fija en el mínimo y con plazo corto")
+    # pruebas de estrés: subir קל"צ de a 5% hasta pasar
+    def passes(m):
+        se = mix_payment(amount, m, years, p, *SCEN["stress_expected"])
+        sh = mix_payment(amount, m, years, p, *SCEN["stress_hard"])
+        ok_e = se <= min(comfortable or 1e12, p["pti_target"] * income)
+        ok_h = sh <= min(max_abs or 1e12, p["pti_legal"] * income)
+        return ok_e and ok_h, se, sh
+    ok, se, sh = passes(mix)
+    base_mix, base_se, base_sh = dict(mix), se, sh
+    base_pay = mix_payment(amount, mix, years, p)
+    if comfortable and base_pay > comfortable:
+        flags.append(f"la cuota base ({round(base_pay)}) ya supera la cuota cómoda ({round(comfortable)}): bajar monto o alargar plazo")
+    while not ok and mix["klatz"] < 1.0:
+        step = min(0.05, 1.0 - mix["klatz"])
+        take = min(step, mix["prime"]); mix["prime"] -= take
+        rest = step - take
+        if rest: mix["var5"] = max(0.0, mix["var5"] - rest)
+        mix["klatz"] += step
+        ok, se, sh = passes(mix)
+        if not notes or not notes[-1].startswith("estrés"):
+            notes.append("estrés: se subió el קל\"צ hasta pasar las pruebas")
+    if not ok:
+        mix, se, sh = base_mix, base_se, base_sh
+        notes = [n for n in notes if not n.startswith("estrés")]
+        flags.append("no pasa las pruebas de estrés ni con 100% fija: se deja el mix base; bajar monto o revisar en la llamada")
+    if mix["klatz"] < 1 / 3:
+        mix["klatz"] = 1 / 3
+    if foreign_income_share > 0.5:
+        flags.append("más del 50% del ingreso en otra moneda: evaluar tramo מט\"ח")
+    if not intolerant:
+        be = p["rate"]["klatz"] - p["rate"]["katz"]
+        if p["inflation_expected"] < be:
+            notes.append(f"tolera inflación y la esperada ({p['inflation_expected']}%) < equilibrio ({be:.2f}%): evaluar ק\"צ")
+        else:
+            notes.append(f"tolera inflación, pero la esperada ({p['inflation_expected']}%) ≥ equilibrio ({be:.2f}%): sin indexados")
+    else:
+        notes.append("no tolera inflación: sin tramos indexados")
+    if zakaut:
+        notes.append(f"incluir זכאות por {int(zakaut):,} ₪")
+    mix = {k: round(v, 4) for k, v in mix.items()}
+    return {"mix": mix, "short_fixed": short_fixed, "stress_expected": round(se), "stress_hard": round(sh),
+            "payment": round(mix_payment(amount, mix, years, p)), "notes": notes, "flags": flags}
