@@ -279,7 +279,7 @@ async def bot_step(req: Request):
     for m in out["messages"]:
         body = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, **m}
         msgs.append(json.dumps(body, ensure_ascii=False))
-    notify, result, s1 = "", "", ""
+    notify, result, s1, report_b64 = "", "", "", ""
     for ev in out["events"]:
         if ev["type"] == "done":
             p = ev.get("profile") or {}
@@ -301,7 +301,14 @@ async def bot_step(req: Request):
                 "(El cliente recibió su análisis con el mix teórico, sin puntajes ni alertas.)"])
             result = json.dumps({"phone": phone, "answers": a, "profile": p}, ensure_ascii=False)
             s1 = _s1_contract(phone, a, p)
-    return {"extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
+            try:
+                import base64, report
+                report_b64 = base64.b64encode(report.build(state, phone)).decode()
+            except Exception as e:  # el informe no puede frenar el cierre
+                report_b64 = ""
+                notify += f"\n(No se pudo generar el PDF: {e})"
+    return {"report_b64": report_b64, "report_name": f"Informe_{(state['a'].get('name') or 'cliente').replace(' ', '_')}_{phone}.pdf" if report_b64 else "",
+            "extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
             "events_json": json.dumps(out["events"], ensure_ascii=False), "done": bool(out.get("done")),
             "notify": notify, "result_json": result}
 
