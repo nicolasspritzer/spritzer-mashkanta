@@ -99,6 +99,38 @@ X = {
                      "en": "Your questionnaire is complete ✅. Yeoshua will contact you. To add anything or send more documents, do it here."},
     "conf_no": {"es": "Escribe el dato correcto:", "he": "כתוב/כתבי את הנתון הנכון:", "en": "Type the correct figure:"},
     "years_unit": {"es": "años", "he": "שנים", "en": "years"},
+    "k_offer": {"es": "¿Quieres que Yeoshua te acompañe hasta la firma con el banco? Si avanzas, te mandamos el contrato para firmar digitalmente desde el celular.",
+                "he": "רוצה שיהושע ילווה אותך עד החתימה מול הבנק? אם ממשיכים, נשלח לך את ההסכם לחתימה דיגיטלית מהנייד.",
+                "en": "Would you like Yeoshua to take you all the way to signing with the bank? If you go ahead, we'll send the agreement to sign digitally from your phone."},
+    "k_go": {"es": "Quiero avanzar", "he": "רוצה להתקדם", "en": "Let's go ahead"},
+    "k_q": {"es": "Tengo dudas", "he": "יש לי שאלות", "en": "I have questions"},
+    "k_q_ack": {"es": "Perfecto. Yeoshua te escribe personalmente para responder tus dudas.",
+                "he": "מצוין. יהושע יכתוב לך אישית כדי לענות על השאלות.",
+                "en": "Great. Yeoshua will message you personally to answer your questions."},
+    "k_intro": {"es": "Genial. Para preparar el contrato necesito unos datos de cada titular (1 minuto).",
+                "he": "מעולה. כדי להכין את ההסכם צריך כמה פרטים על כל לווה (דקה אחת).",
+                "en": "Great. To prepare the agreement I need a few details for each borrower (1 minute)."},
+    "k_name": {"es": "Titular {i}: nombre completo tal como figura en la ת\"ז:", "he": "לווה {i}: שם מלא כפי שמופיע בתעודת הזהות:",
+               "en": "Borrower {i}: full name exactly as on the ID:"},
+    "k_tz": {"es": "Titular {i}: número de ת\"ז (9 dígitos):", "he": "לווה {i}: מספר תעודת זהות (9 ספרות):", "en": "Borrower {i}: ID number (9 digits):"},
+    "k_tz_bad": {"es": "Ese número de ת\"ז no es válido. Revísalo y escríbelo de nuevo (9 dígitos).",
+                 "he": "מספר תעודת הזהות לא תקין. כדאי לבדוק ולכתוב שוב (9 ספרות).", "en": "That ID number isn't valid. Please check it and type it again (9 digits)."},
+    "k_email": {"es": "Titular {i}: email (ahí llega el contrato para firmar):", "he": "לווה {i}: כתובת דוא\"ל (לשם יישלח ההסכם לחתימה):",
+                "en": "Borrower {i}: email (the agreement to sign goes there):"},
+    "k_email_bad": {"es": "Ese email no parece válido. Escríbelo de nuevo, por ejemplo nombre@gmail.com",
+                    "he": "כתובת הדוא\"ל לא נראית תקינה. אפשר לכתוב שוב, למשל name@gmail.com", "en": "That email doesn't look right. Please type it again, e.g. name@gmail.com"},
+    "k_addr": {"es": "Dirección actual (calle, número y ciudad):", "he": "כתובת מגורים נוכחית (רחוב, מספר ועיר):", "en": "Current address (street, number and city):"},
+    "k_confirm": {"es": "Revisemos:\n{lista}\nOperación: {op}\nHonorarios: {fee} ₪ ({detalle}). 50% al firmar el contrato y 50% cuando firmas con el banco; si no hay aprobación, pagas solo la mitad.\n\n¿Envío el contrato?",
+                  "he": "נעבור על הפרטים:\n{lista}\nעסקה: {op}\nשכר טרחה: {fee} ₪ ({detalle}). 50% בחתימת ההסכם ו-50% בחתימה מול הבנק; אם אין אישור – משלמים רק חצי.\n\nלשלוח את ההסכם?",
+                  "en": "Let's check:\n{lista}\nDeal: {op}\nFee: {fee} ₪ ({detalle}). 50% when you sign the agreement, 50% when you sign with the bank; no approval – you pay only half.\n\nShall I send the agreement?"},
+    "k_send": {"es": "Enviar contrato", "he": "לשלוח הסכם", "en": "Send agreement"},
+    "k_fix": {"es": "Corregir datos", "he": "לתקן פרטים", "en": "Fix details"},
+    "k_sent": {"es": "✅ Listo. En unos minutos te llega un email de Zoho Sign con el contrato. Ábrelo, revísalo y firma desde el celular. Cuando firmes, te mandamos aquí los datos para el primer pago y coordinamos la llamada con Yeoshua.",
+               "he": "✅ מצוין. בעוד כמה דקות יגיע אליך מייל מ-Zoho Sign עם ההסכם. פותחים, קוראים וחותמים מהנייד. אחרי החתימה נשלח כאן את פרטי התשלום הראשון ונתאם את השיחה עם יהושע.",
+               "en": "✅ Done. In a few minutes you'll get an email from Zoho Sign with the agreement. Open it, read it and sign from your phone. Once signed, we'll send the payment details here and book your call with Yeoshua."},
+    "k_wait": {"es": "Ya te enviamos el contrato por email (Zoho Sign). Si no lo encuentras, revisa spam o escribe \"reenviar\".",
+               "he": "ההסכם כבר נשלח אליך במייל (Zoho Sign). אם הוא לא מופיע, כדאי לבדוק בספאם או לכתוב \"לשלוח שוב\".",
+               "en": "We've already emailed you the agreement (Zoho Sign). If you can't find it, check spam or type \"resend\"."},
 }
 DOCS = {   # documentos núcleo y no numéricos
     "id": {"es": "ת\"ז + ספח de cada titular", "he": "ת\"ז + ספח של כל לווה", "en": "ID (ת\"ז + ספח) of each borrower"},
@@ -724,6 +756,12 @@ def step(state, msg):
         return state, {"messages": [wa_text(X["paused"][lang])], "events": events, "done": False}
 
     if state.get("done"):
+        kst = (state.get("k") or {}).get("stage")
+        if not media and (rid.startswith("k|") or kst not in (None, "sent", "q") or (kst is None and low in GO_WORDS)):
+            return contract_step(state, text, rid, events)
+        if not media and kst == "sent" and text:
+            events.append({"type": "note", "text": text})
+            return state, {"messages": [wa_text(X["k_wait"][lang])], "events": events, "done": True}
         if media:
             state["docs"] += [dict(m, at=int(time.time()), stage="post") for m in media]
             events.append({"type": "docs", "media": media})
@@ -776,6 +814,106 @@ def step(state, msg):
         state["waiting_extraction"] = False   # el cliente escribió antes de que terminara la lectura: seguimos sin precarga
     out = advance(state, out, events)
     return state, {"messages": out, "events": events, "done": state.get("done", False)}
+
+
+TZ_RE = re.compile(r"\d{5,9}")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+GO_WORDS = ("avanzar", "quiero avanzar", "להתקדם", "go ahead", "si", "sí", "yes", "כן")
+
+
+def valid_tz(v):
+    v = re.sub(r"\D", "", v or "")
+    if not 5 <= len(v) <= 9:
+        return None
+    v = v.zfill(9)
+    tot = 0
+    for k, ch in enumerate(v):
+        d = int(ch) * (1 + k % 2)
+        tot += d - 9 if d > 9 else d
+    return v if tot % 10 == 0 else None
+
+
+def contract_offer(lang):
+    return wa_choice(X["k_offer"][lang], [X["k_go"][lang], X["k_q"][lang]], ["k|go", "k|q"], lang)
+
+
+def contract_data(state):
+    import contract
+    a, k = state["a"], state["k"]
+    fee, detail, op = contract.fee_for(a, state.get("profile"))
+    return {"borrowers": k["b"], "op": op, "fee": fee, "fee_detail": detail, "phone": state.get("phone", ""),
+            "lang": state.get("lang") or "es", "date": time.strftime("%d/%m/%Y")}
+
+
+def contract_step(state, text, rid, events):
+    lang = state.get("lang") or "es"
+    k = state.get("k") or {}
+    n = max(1, ctx(state)["n"])
+    out = []
+
+    def ask_next():
+        st, i = k["stage"], k["i"]
+        if st == "addr":
+            return [wa_text(X["k_addr"][lang])]
+        if st == "confirm":
+            d = contract_data(state)
+            lista = "\n".join(f"• {b['name']} · {b['tz']} · {b['email']}" for b in k["b"]) + f"\n• {k['b'][0].get('address', '')}"
+            body = X["k_confirm"][lang].format(lista=lista, op=d["op"], fee=fmt(d["fee"]), detalle=d["fee_detail"])
+            return [wa_choice(body, [X["k_send"][lang], X["k_fix"][lang]], ["k|send", "k|fix"], lang)]
+        return [wa_text(X["k_" + st][lang].format(i=i))]
+
+    if rid == "k|q":
+        k["stage"] = "q"
+        state["k"] = k
+        events.append({"type": "note", "text": "El cliente tiene dudas antes de avanzar: escribirle."})
+        return state, {"messages": [wa_text(X["k_q_ack"][lang])], "events": events, "done": True}
+    if rid in ("k|go", "k|fix") or (not k and text.lower() in GO_WORDS):
+        k = {"stage": "name", "i": 1, "b": [{"phone": state.get("phone", "")} if j == 0 else {} for j in range(n)]}
+        state["k"] = k
+        if rid != "k|fix":
+            out.append(wa_text(X["k_intro"][lang]))
+        return state, {"messages": out + ask_next(), "events": events, "done": True}
+    if rid == "k|send" and k.get("stage") == "confirm":
+        k["stage"] = "sent"
+        k["sent_at"] = int(time.time())
+        state["k"] = k
+        events.append({"type": "contract", "data": contract_data(state)})
+        return state, {"messages": [wa_text(X["k_sent"][lang])], "events": events, "done": True}
+    if not k:
+        return state, {"messages": [wa_text(X["already_done"][lang])], "events": events, "done": True}
+
+    st, i = k["stage"], k["i"]
+    b = k["b"][i - 1]
+    if st == "name":
+        if len(text) < 4:
+            return state, {"messages": ask_next(), "events": events, "done": True}
+        b["name"] = text.strip()
+        k["stage"] = "tz"
+    elif st == "tz":
+        tz = valid_tz(text)
+        if not tz:
+            return state, {"messages": [wa_text(X["k_tz_bad"][lang])], "events": events, "done": True}
+        b["tz"] = tz
+        k["stage"] = "email"
+    elif st == "email":
+        em = text.strip().lower()
+        if not EMAIL_RE.match(em):
+            return state, {"messages": [wa_text(X["k_email_bad"][lang])], "events": events, "done": True}
+        b["email"] = em
+        if i < n:
+            k["i"], k["stage"] = i + 1, "name"
+        else:
+            k["stage"] = "addr"
+    elif st == "addr":
+        if len(text) < 4:
+            return state, {"messages": ask_next(), "events": events, "done": True}
+        for x in k["b"]:
+            x["address"] = text.strip()
+        k["stage"] = "confirm"
+    elif st == "confirm":
+        pass
+    state["k"] = k
+    return state, {"messages": ask_next(), "events": events, "done": True}
 
 
 def advance(state, out, events):
@@ -1103,4 +1241,4 @@ def finish(state, events):
     state["finished"] = int(time.time())
     events.append({"type": "done", "profile": prof, "answers": a,
                    "minutes": round((state["finished"] - state["started"]) / 60)})
-    return [wa_text(q)]
+    return [wa_text(q), contract_offer(lang)]
