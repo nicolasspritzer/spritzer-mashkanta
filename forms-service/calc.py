@@ -31,6 +31,43 @@ PARAMS = {
     "any_purpose_extra_cap": 200_000,  # lo que pase del 50% en cualquier fin
 }
 
+# ajuste de tasa por tramo de financiación (LTV) respecto del promedio del BoI
+LTV_BANDS = [(0.45, -0.10), (0.60, 0.0), (1.01, +0.20)]
+
+
+def ltv_adj(ltv: float) -> float:
+    for top, adj in LTV_BANDS:
+        if ltv <= top + 1e-9:
+            return adj
+    return LTV_BANDS[-1][1]
+
+
+def params_for_ltv(ltv: float, params=None) -> dict:
+    p = dict(params or PARAMS)
+    d = ltv_adj(ltv)
+    p["rate"] = {k: v + d for k, v in p["rate"].items()}
+    p["ltv_adj"] = d
+    return p
+
+
+def ltv_threshold_hint(loan: float, base_value: float, years: float, params=None, window: float = 0.06):
+    """Si el LTV está apenas arriba de un umbral, cuánto capital baja de tramo y cuánto ahorra en intereses."""
+    if not base_value or not loan:
+        return None
+    ltv_now = loan / base_value
+    for t in (0.60, 0.45):
+        if t < ltv_now <= t + window:
+            extra = loan - t * base_value
+            new_loan = loan - extra
+            p_now = params_for_ltv(ltv_now, params)
+            p_new = params_for_ltv(t, params)
+            n = round(years * 12)
+            saving = (mix_payment(new_loan, REF_MIX, years, p_now) - mix_payment(new_loan, REF_MIX, years, p_new)) * n
+            return {"threshold": t, "ltv": round(ltv_now, 4), "extra_equity": round(extra, -3),
+                    "rate_drop": round(ltv_adj(ltv_now) - ltv_adj(t), 2), "saving_total": round(saving, -3)}
+    return None
+
+
 REF_MIX = {"klatz": 1 / 3, "prime": 1 / 3, "var5": 1 / 3}     # mix de referencia (P9.6, P10.1, P11.5)
 B_MIX = {"klatz": 0.34, "prime": 0.40, "var5": 0.26}          # mix "normal" de P10.2
 
