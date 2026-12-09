@@ -255,10 +255,10 @@ def build(state: dict, phone: str) -> bytes:
 
     # Mix
     el.append(P("4. Mix teórico y cuotas", "h2"))
-    names = {"klatz": "Fija sin indexar (Kalatz)", "prime": "Prime", "var5": "Variable cada 5 sin indexar"}
+    names = {"klatz": "Fija sin indexar (Kalatz)", "katz": "Fija indexada (Katz)", "prime": "Prime", "var5": "Variable cada 5 sin indexar"}
     rt = calc.rates(calc.params_for_ltv(p.get("ltv_actual") or 0.5))
     mrows = [["Tramo", "%", "Monto", "Tasa ref.", "Cuota"]]
-    for k in ("klatz", "prime", "var5"):
+    for k in ("klatz", "katz", "prime", "var5"):
         if mix.get(k):
             m = loan * mix[k]
             mrows.append([names[k], pct(mix[k]), money(m), f"{rt[k]:.2f}%", money(calc.pmt(m, rt[k], years))])
@@ -272,6 +272,19 @@ def build(state: dict, phone: str) -> bytes:
                       ("Escenario extremo vs fija", f"−{money(n['E1'])} / +{money(n['E2'])}"),
                       ("Estrés esperable (P+1,5, infl 4%)", f"{money(p.get('stress_expected'))} – límite min(cómoda, 40%)"),
                       ("Estrés duro (P+2,5, infl 5%)", f"{money(p.get('stress_hard'))} – límite min(máxima, 50%)")]))
+    op = p.get("opt") or {}
+    if op.get("evaluated"):
+        el.append(Spacer(1, 4))
+        rm = p.get("rule_mix") or {}
+        fmtm = lambda m: " / ".join(f"{k} {round(v * 100)}%" for k, v in m.items() if v) or "—"
+        rows = [("Combinaciones evaluadas", f"{op['evaluated']:,} ({op['mixes']:,} mixes × {op['terms']} plazos × {op['scenarios']} escenarios)"),
+                ("Mix por reglas (perfil T/F)", fmtm(rm) if rm else fmtm(mix) + " (el optimizador no encontró uno mejor sin más riesgo)")]
+        if rm:
+            rows.append(("Mix optimizado (elegido)", f"{fmtm(mix)} · ahorro esperado ~{money(op.get('saving'))}"))
+        if op.get("shorter"):
+            sh = op["shorter"]
+            rows.append(("Alternativa de plazo", f"{sh['years']} años: {fmtm(sh['mix'])}, cuota {money(sh['payment'])}, ~{money(sh['saving_vs_best'])} menos de intereses"))
+        el.append(kv(rows))
     if p.get("notes"):
         el.append(Spacer(1, 4))
         el.append(P("Notas del motor: " + "; ".join(p["notes"]), "p"))
