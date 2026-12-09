@@ -413,20 +413,34 @@ def term_years(state):
     return max(5, yrs)
 
 
-def calc_vars(state, which):
+def ltv_info(state):
+    """LTV real (sobre el menor entre precio y tasación) y parámetros de tasa ajustados por tramo."""
+    a = state["a"]
     amt, case, tm = loan_amount(state)
+    vals = [v for v in (num(A(a, "price")), num(A(a, "appraisal")), num(A(a, "value"))) if v]
+    if A(a, "op") in BUY or A(a, "op") == "bridge":
+        vals = [v for v in (num(A(a, "price")), num(A(a, "appraisal"))) if v] or vals
+    base = min(vals) if vals else 0
+    ltv = amt / base if base else 0
+    p = calc.params_for_ltv(ltv) if base else dict(calc.PARAMS, ltv_adj=0)
+    return {"base": base, "ltv": ltv, "params": p, "amt": amt}
+
+
+def calc_vars(state, which):
+    li = ltv_info(state)
+    amt, p = li["amt"], li["params"]
     if which == "p9_6":
-        v = calc.numbers_p9_6(amt)
+        v = calc.numbers_p9_6(amt, p)
     elif which == "p10_1":
-        v = calc.numbers_p10_1(amt, term_years(state))
+        v = calc.numbers_p10_1(amt, term_years(state), p)
     elif which == "p10_2":
-        v = calc.numbers_p10_2(amt, term_years(state))
+        v = calc.numbers_p10_2(amt, term_years(state), p)
     else:
-        v = calc.numbers_p11_5(amt, term_years(state))
+        v = calc.numbers_p11_5(amt, term_years(state), p)
     return {k: fmt(x) for k, x in v.items()}
 
 
-def drop_pti(a, income, amt, years):
+def drop_pti(a, income, amt, years, p=None):
     raw = str(A(a, "drop_amt") or "")
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*%", raw)
     if m:
@@ -434,13 +448,15 @@ def drop_pti(a, income, amt, years):
     else:
         v = parse_money(raw)
         new_inc = income - (v or 0)
-    pay = calc.mix_payment(amt, calc.REF_MIX, years)
+    pay = calc.mix_payment(amt, calc.REF_MIX, years, p)
     return pay / new_inc if new_inc > 0 else 1.0
 
 
 def profile(state):
     a, s = state["a"], ctx(state)
     amt, case, tm = loan_amount(state)
+    li = ltv_info(state)
+    p = li["params"]
     years = term_years(state)
     income = sum(case.net_incomes) or 1
     exp = num(A(a, "expenses"))
@@ -459,7 +475,7 @@ def profile(state):
     stab = max(stabs) if stabs else 0
     pen = 0.0
     if A(a, "inc_drop") == "yes":
-        pen = calc.income_drop_penalty(drop_pti(a, income, amt, years), A(a, "drop_kind") == "temp", num(A(a, "drop_when")))
+        pen = calc.income_drop_penalty(drop_pti(a, income, amt, years, p), A(a, "drop_kind") == "temp", num(A(a, "drop_when")))
     p10_1 = A(a, "p10_1") or "no_se"
     p10_1 = p10_1 if p10_1 in calc.P10_1_PTS else "no_se"
     Tsc = calc.score_T(cushion, p10_1, A(a, "p10_2") or "fija", stab, pen)
@@ -470,7 +486,7 @@ def profile(state):
                                       A(a, "inc_drop") == "yes" and A(a, "drop_kind") == "permanent"
                                       and num(A(a, "drop_when")) < years,
                                       "yes" if s["_any"]("indexed", "yes") else "no", retires)
-    surplus = max(0.0, income - exp - calc.mix_payment(amt, calc.REF_MIX, years)) / income if exp else 0.0
+    surplus = max(0.0, income - exp - calc.mix_payment(amt, calc.REF_MIX, years, p)) / income if exp else 0.0
     Fsc = calc.score_F(A(a, "horizon") or "no_se", num(A(a, "em_amount")), amt, A(a, "em_cert") or "",
                        A(a, "em_when") or "", A(a, "prepay") or "no", surplus)
     F_parts = {"horizonte": calc.HORIZON_PTS.get(A(a, "horizon") or "no_se", 1.5)}
@@ -479,10 +495,17 @@ def profile(state):
     F_parts["prepago"] = round(Fsc - sum(F_parts.values()), 2)
     mix = calc.build_mix(amt, years, Tsc, Fsc, income=income, comfortable=num(A(a, "pay_comf")),
                          max_abs=num(A(a, "pay_max")), horizon=A(a, "horizon") or "", intolerant=intol,
-                         foreign_income_share=0.6 if s["_any"]("currency", "other") else 0)
+                         foreign_income_share=0.6 if s["_any"]("currency", "other") else 0, params=p)
+    hint = calc.ltv_threshold_hint(amt, li["base"], years) if li["base"] else None
+    if hint:
+        mix["notes"].append(f"LTV {hint['ltv']:.1%}: con {int(hint['extra_equity']):,} más de capital baja al {int(hint['threshold']*100)}% "
+                            f"(−{hint['rate_drop']}% de tasa, ahorro ~{int(hint['saving_total']):,} en intereses)")
+    if A(a, "history") == "yes" or A(a, "rejected") == "yes":
+        mix["flags"].append("historial crediticio o rechazo previo: pedir el dirug ashrai (BDI) antes de presentar")
     return {"loan": round(amt), "years": years, "income": round(income), "cushion_months": round(cushion, 1),
             "T": Tsc, "T_band": calc.band(Tsc), "T_parts": T_parts, "F_parts": F_parts, "surplus_ratio": round(surplus, 3), "I_intolerant": intol, "F": Fsc, "F_band": calc.band(Fsc),
-            "max": tm, **mix, "rates_month": calc.PARAMS["rates_month"]}
+            "max": tm, **mix, "rates_month": calc.PARAMS["rates_month"],
+            "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint}
 
 
 # ------------------------------------------------------------------ parseo
@@ -1021,6 +1044,14 @@ def client_summary(state, prof):
                 lines.append(f"• {round(mix[k] * 100)}% {names[k]}")
         if prof.get("payment"):
             lines.append(L("Cuota inicial estimada", "החזר התחלתי משוער", "Estimated starting payment") + f": ~{fmt(prof['payment'])} ₪")
+    h = prof.get("ltv_hint")
+    if h:
+        lines.append("")
+        lines.append(L("*Una oportunidad*", "*הזדמנות*", "*An opportunity*"))
+        lines.append(L("Hoy financias el {l}% del valor. Con {e} ₪ más de capital propio bajas al {t}%, donde los bancos cobran menos tasa: el ahorro estimado es de ~{s} ₪ en intereses.",
+                       "כרגע אחוז המימון שלך {l}%. עם עוד {e} ₪ הון עצמי תרד/י ל-{t}%, מדרגה שבה הבנקים גובים ריבית נמוכה יותר: חיסכון משוער של כ-{s} ₪ בריבית.",
+                       "You're financing {l}% of the value. With {e} ₪ more equity you'd drop to {t}%, where banks charge less: estimated interest saving ~{s} ₪.").format(
+            l=round(h["ltv"] * 100, 1), e=fmt(h["extra_equity"]), t=int(h["threshold"] * 100), s=fmt(h["saving_total"])))
     lines.append("")
     lines.append(L("Este mix es teórico: en la llamada Yeoshua lo ajusta con las ofertas reales de los bancos y te explica el porqué de cada decisión.",
                    "התמהיל תיאורטי: בשיחה יהושע יתאים אותו להצעות האמיתיות של הבנקים ויסביר כל החלטה.",
