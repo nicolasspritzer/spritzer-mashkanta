@@ -257,6 +257,23 @@ async def send(job: str, req: Request):
 import engine as bot_engine
 
 
+CONTRACT_HOOK = os.environ.get("CONTRACT_HOOK", "https://hook.eu1.make.com/12clifysqwgwnaddc3onr6mcnu5u3zd9")
+
+
+def _post_hook(payload):
+    """Manda contrato/avisos al escenario 6 de Make sin demorar la respuesta del bot."""
+    import threading, urllib.request
+
+    def go():
+        try:
+            req = urllib.request.Request(CONTRACT_HOOK, data=json.dumps(payload).encode(),
+                                         headers={"Content-Type": "application/json"}, method="POST")
+            urllib.request.urlopen(req, timeout=30).read()
+        except Exception as e:  # el aviso no puede romper el bot
+            print("hook error:", e)
+    threading.Thread(target=go, daemon=True).start()
+
+
 @app.post("/bot")
 async def bot_step(req: Request):
     """Form fields: phone, state (JSON o vacío), text, reply_id, media_id, mime, filename.
@@ -324,6 +341,10 @@ async def bot_step(req: Request):
                           f"{d['op']} · honorarios {d['fee']} ₪ ({d['fee_detail']}). Te aviso cuando firme.\n")
             except Exception as e:
                 alert += f"⚠️ No se pudo generar el contrato de {phone}: {e}\n"
+    if alert or contract_b64:
+        _post_hook({"key": os.environ.get("FORMS_KEY", ""), "phone": phone, "lang": state.get("lang") or "es",
+                    "name": (contract_name or "").replace(".pdf", ""), "alert": alert.strip(), "contract_b64": contract_b64,
+                    "contract_name": contract_name, "actions": json.loads(contract_json)["a"] if contract_json else []})
     return {"lang": state.get("lang") or "es", "alert": alert.strip(), "contract_b64": contract_b64, "contract_name": contract_name, "contract_json": contract_json,
             "report_b64": report_b64, "report_name": f"Informe_{(state['a'].get('name') or 'cliente').replace(' ', '_')}_{phone}.pdf" if report_b64 else "",
             "extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
@@ -404,3 +425,21 @@ async def bot_prefill(req: Request):
             for m in out["messages"]]
     return {"state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
             "pre": pre, "items_read": len(items), "done": bool(out.get("done"))}
+
+
+@app.post("/contract/test")
+async def contract_test(req: Request):
+    """Manda a firmar un contrato de prueba al email indicado (para probar Zoho Sign de punta a punta)."""
+    _check(req)
+    f = await req.form()
+    import base64, contract
+    email = f.get("email") or "yeoshua@spritzer-mashkanta.com"
+    phone = f.get("phone") or ""
+    d = {"borrowers": [{"name": "לקוח לדוגמה", "tz": "000000018", "phone": phone, "email": email, "address": "רחוב הדוגמה 1, לוד"}],
+         "op": contract.OP_HE["buy_resale"], "fee": 2999, "fee_detail": "מבצע השקה"}
+    name = "Contrato_PRUEBA"
+    _post_hook({"key": os.environ.get("FORMS_KEY", ""), "phone": phone, "lang": "es", "name": name,
+                "alert": f"🧪 Contrato de PRUEBA enviado a {email}.", "contract_name": name + ".pdf",
+                "contract_b64": base64.b64encode(contract.build(d)).decode(),
+                "actions": [{"recipient_email": email, "recipient_name": "Cliente de prueba", "action_type": "SIGN", "signing_order": 1}]})
+    return {"ok": True}
