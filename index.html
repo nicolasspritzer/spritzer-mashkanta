@@ -1,158 +1,319 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-lang="he">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>הפניה – ייעוץ משכנתאות | Spritzer Mashkanta</title>
-<meta name="description" content="ייעוץ משכנתאות עצמאי בעברית, ספרדית ואנגלית. יהושע שפריצר – יועץ משכנתאות, לוד. Asesoría hipotecaria independiente en Israel.">
+<title>יועץ משכנתאות עצמאי – אבחון חינם בוואטסאפ | Spritzer Mashkanta</title>
+<meta name="description" content="יועץ משכנתאות עצמאי. אבחון ותמהיל מומלץ חינם בוואטסאפ, הגשה לכל הבנקים, מחיר שקוף ונמוך מהמקובל. שירות בעברית, ספרדית ואנגלית.">
+<meta property="og:title" content="Spritzer Mashkanta – ייעוץ משכנתאות עצמאי">
+<meta property="og:description" content="אבחון ותמהיל מומלץ חינם בוואטסאפ. מחיר שקוף. עברית · Español · English">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spritzer-mashkanta.com/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e3b52'/%3E%3Cpath d='M14 34 32 18l18 16v14H14z' fill='none' stroke='%23e8b04b' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-  :root{--ink:#17202a;--muted:#5b6670;--line:#e3e7ea;--accent:#0f5c6e;--bg:#fbfbf9;--card:#fff}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Hebrew",sans-serif}
-  main{max-width:760px;margin:0 auto;padding:40px 22px 60px}
-  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:36px}
-  .brand{font-weight:700;font-size:1.15rem;letter-spacing:.2px}
-  .brand small{display:block;font-weight:400;color:var(--muted);font-size:.85rem}
-  .lang{display:flex;gap:6px}
-  .lang button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--muted)}
-  .lang button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-  h1{font-size:2rem;line-height:1.25;margin:0 0 12px}
-  .lead{font-size:1.15rem;color:var(--muted);margin:0 0 28px}
-  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:44px}
-  .cta a{display:inline-block;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:600}
-  .cta .primary{background:var(--accent);color:#fff}
-  .cta .secondary{border:1px solid var(--line);background:#fff;color:var(--ink)}
-  section{margin-bottom:36px}
-  h2{font-size:1.2rem;margin:0 0 10px}
-  ul{margin:0;padding-inline-start:20px}
-  li{margin-bottom:6px}
-  .steps{display:grid;gap:12px}
-  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-  .step b{display:block;margin-bottom:3px}
-  footer{border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.9rem}
-  footer a{color:var(--accent)}
-  [data-l]{display:none}
-  html[data-lang="he"] [data-l="he"],html[data-lang="es"] [data-l="es"],html[data-lang="en"] [data-l="en"]{display:block}
-  html[data-lang="he"] span[data-l="he"],html[data-lang="es"] span[data-l="es"],html[data-lang="en"] span[data-l="en"]{display:inline}
+:root{--navy:#0e3b52;--navy2:#14506e;--gold:#e8b04b;--ink:#13212b;--muted:#5d6b75;--line:#e2e8ec;--bg:#f7f8f6;--card:#fff;--green:#1f8a5c;--wa:#25d366}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Hebrew",sans-serif}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+[data-l]{display:none}
+html[data-lang="he"] [data-l="he"],html[data-lang="es"] [data-l="es"],html[data-lang="en"] [data-l="en"]{display:revert}
+/* header */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px;text-decoration:none}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--navy);display:grid;place-items:center}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:0}
+.right{display:flex;align-items:center;gap:10px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:#fff;padding:6px 11px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:700;border:0;cursor:pointer;font-size:1rem}
+.btn-wa{background:var(--wa);color:#08321b}
+.btn-wa:hover{filter:brightness(.96)}
+.btn-ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+.btn-sm{padding:8px 14px;font-size:.88rem;border-radius:10px}
+@media(max-width:640px){.top .btn-sm span{display:none}.brand small{display:none}}
+/* hero */
+.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:64px 0 72px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -120px -160px auto;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(232,176,75,.22),transparent 65%)}
+.hero .tag{display:inline-block;background:rgba(232,176,75,.16);color:var(--gold);border:1px solid rgba(232,176,75,.4);padding:5px 12px;border-radius:999px;font-size:.85rem;font-weight:700;margin-bottom:18px}
+.hero h1{font-size:clamp(2rem,4.6vw,3.15rem);line-height:1.15;margin:0 0 16px;max-width:760px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p.lead{font-size:1.18rem;opacity:.9;max-width:640px;margin:0 0 30px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:44px;max-width:860px}
+.trust div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px}
+.trust b{display:block;font-size:1.35rem;color:var(--gold)}
+.trust span{font-size:.88rem;opacity:.85}
+@media(max-width:760px){.trust{grid-template-columns:repeat(2,1fr)}}
+/* sections */
+section{padding:72px 0}
+section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.eyebrow{color:var(--navy2);font-weight:800;font-size:.85rem;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+h2{font-size:clamp(1.6rem,3vw,2.15rem);line-height:1.2;margin:0 0 14px}
+.sub{color:var(--muted);max-width:680px;margin:0 0 34px;font-size:1.06rem}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.grid3,.grid4{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:0 0 6px;font-size:1.12rem}
+.card p{margin:0;color:var(--muted);font-size:.97rem}
+.num{width:38px;height:38px;border-radius:10px;background:var(--navy);color:var(--gold);display:grid;place-items:center;font-weight:800;margin-bottom:12px}
+.ico{font-size:1.6rem;margin-bottom:8px}
+/* example */
+.example{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center}
+@media(max-width:820px){.example{grid-template-columns:1fr}}
+.bigfig{background:var(--navy);color:#fff;border-radius:18px;padding:28px}
+.bigfig .row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.bigfig .row:last-child{border:0}
+.bigfig b{color:var(--gold);white-space:nowrap}
+/* pricing */
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+@media(max-width:900px){.prices{grid-template-columns:1fr}}
+.price{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column}
+.price.feat{border:2px solid var(--navy);box-shadow:0 14px 40px -20px rgba(14,59,82,.45);position:relative}
+.price.feat .badge{position:absolute;top:-13px;inset-inline-start:22px;background:var(--gold);color:#3a2a06;font-size:.8rem;font-weight:800;padding:4px 10px;border-radius:999px}
+.price h3{margin:0 0 4px;font-size:1.15rem}
+.price .amt{font-size:2.3rem;font-weight:800;color:var(--navy);margin:10px 0 2px}
+.price .amt small{font-size:1rem;font-weight:600;color:var(--muted)}
+.price .mkt{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+.price .mkt s{opacity:.8}
+.price ul{margin:0 0 18px;padding-inline-start:20px;color:var(--ink);font-size:.95rem}
+.price li{margin-bottom:6px}
+.price .btn{margin-top:auto;justify-content:center}
+.btn-navy{background:var(--navy);color:#fff}
+.extras{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.extras div{background:#fff;border:1px dashed #c8d2d8;border-radius:12px;padding:10px 14px;font-size:.93rem}
+.fine{color:var(--muted);font-size:.88rem;margin-top:16px}
+/* about */
+.about{display:grid;grid-template-columns:220px 1fr;gap:34px;align-items:start}
+@media(max-width:760px){.about{grid-template-columns:1fr}}
+.avatar{width:200px;height:200px;border-radius:24px;background:linear-gradient(135deg,var(--navy),var(--navy2));display:grid;place-items:center;color:var(--gold);font-size:4rem;font-weight:800}
+.creds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.creds span{background:#eef3f6;border-radius:999px;padding:6px 12px;font-size:.88rem;font-weight:600;color:var(--navy)}
+.banks{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.banks span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;color:var(--navy)}
+/* faq */
+details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";float:inline-end;color:var(--navy2);font-weight:800}
+details[open] summary:after{content:"–"}
+details p{margin:10px 0 0;color:var(--muted)}
+/* final */
+.final{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;text-align:center;border-radius:24px;padding:48px 24px}
+.final h2{color:#fff}
+.final p{opacity:.88;margin:0 auto 26px;max-width:560px}
+footer{padding:34px 0 90px;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+footer a{color:var(--navy2)}
+.float{position:fixed;bottom:18px;inset-inline-end:18px;z-index:30;width:58px;height:58px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
-<main>
-<header>
-  <div class="brand">Spritzer Mashkanta<small><span data-l="he">ייעוץ משכנתאות · לוד</span><span data-l="es">Asesoría hipotecaria · Israel</span><span data-l="en">Mortgage advisory · Israel</span></small></div>
-  <nav class="lang" aria-label="Language">
-    <button type="button" data-set="he" aria-pressed="true">עברית</button>
-    <button type="button" data-set="es" aria-pressed="false">Español</button>
-    <button type="button" data-set="en" aria-pressed="false">English</button>
-  </nav>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <span class="logo"><svg width="22" height="22" viewBox="0 0 64 64"><path d="M10 34 32 14l22 20v18H10z" fill="none" stroke="#e8b04b" stroke-width="6" stroke-linejoin="round"/></svg></span>
+      <span>Spritzer Mashkanta<small><span data-l="he">ייעוץ משכנתאות עצמאי</span><span data-l="es">Asesoría hipotecaria independiente</span><span data-l="en">Independent mortgage advisory</span></small></span>
+    </a>
+    <div class="right">
+      <nav class="lang" aria-label="Language">
+        <button type="button" data-set="he" aria-pressed="true">עב</button>
+        <button type="button" data-set="es" aria-pressed="false">ES</button>
+        <button type="button" data-set="en" aria-pressed="false">EN</button>
+      </nav>
+      <a class="btn btn-wa btn-sm wa" href="https://wa.me/972552848060"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.8-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2.1 1.1 1 2.1 1.3 2.4 1.4.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.2 1.5z"/></svg><span><span data-l="he">אבחון חינם</span><span data-l="es">Diagnóstico gratis</span><span data-l="en">Free check</span></span></a>
+    </div>
+  </div>
 </header>
 
-<div data-l="he">
-  <h1>משכנתא נכונה מתחילה בתמהיל נכון</h1>
-  <p class="lead">ייעוץ משכנתאות עצמאי. בודקים את הנתונים שלכם, בונים תמהיל שמתאים לחיים שלכם ומתמקחים מול הבנקים – אתם רק חותמים.</p>
-  <div class="cta">
-    <a class="primary" href="https://wa.me/972552848060">דברו איתי בוואטסאפ</a>
-    <a class="secondary" href="mailto:yeoshua@spritzer-mashkanta.com">yeoshua@spritzer-mashkanta.com</a>
-  </div>
-  <section>
-    <h2>למי זה מתאים</h2>
-    <ul>
-      <li>רוכשי דירה ראשונה או דירה חלופית</li>
-      <li>מחזור משכנתא קיימת</li>
-      <li>עולים חדשים ותושבי חוץ – שירות בעברית, ספרדית ואנגלית</li>
-    </ul>
-  </section>
-  <section>
-    <h2>איך זה עובד</h2>
-    <div class="steps">
-      <div class="step"><b>1 · שאלון קצר בוואטסאפ</b>כמה דקות, בשפה שלכם.</div>
-      <div class="step"><b>2 · מסמכים</b>שולחים תלושים ודפי חשבון באותו צ׳אט.</div>
-      <div class="step"><b>3 · שיחת ייעוץ</b>עוברים יחד על התמהיל המומלץ ועל האלטרנטיבות.</div>
-      <div class="step"><b>4 · בנקים</b>אני מגיש, משווה ומתמקח. אתם בוחרים וחותמים.</div>
+<section class="hero">
+  <div class="wrap">
+    <div class="tag"><span data-l="he">מחיר השקה · שירות בעברית, ספרדית ואנגלית</span><span data-l="es">Precio de lanzamiento · Atención en hebreo, español e inglés</span><span data-l="en">Launch pricing · Service in Hebrew, Spanish and English</span></div>
+    <h1>
+      <span data-l="he">משכנתא שבנויה <em>עליכם</em>, לא על הבנק.</span>
+      <span data-l="es">Una hipoteca pensada para <em>ti</em>, no para el banco.</span>
+      <span data-l="en">A mortgage built for <em>you</em>, not for the bank.</span>
+    </h1>
+    <p class="lead">
+      <span data-l="he">אבחון מלא ותמהיל מומלץ – חינם, בוואטסאפ, בזמן שנוח לכם. אחר כך אני מגיש לכל הבנקים, מתמקח ומלווה עד החתימה. במחיר שקוף ונמוך משמעותית מהמקובל.</span>
+      <span data-l="es">Diagnóstico completo y mix recomendado – gratis, por WhatsApp, cuando te resulte cómodo. Después presento a todos los bancos, negocio y te acompaño hasta la firma. Con un precio transparente y bastante más bajo que el del mercado.</span>
+      <span data-l="en">A full analysis and recommended mix – free, on WhatsApp, whenever it suits you. Then I submit to every bank, negotiate and stay with you until signing. Transparent pricing, well below the market.</span>
+    </p>
+    <div class="ctas">
+      <a class="btn btn-wa wa" href="https://wa.me/972552848060"><span data-l="he">להתחיל אבחון חינם בוואטסאפ</span><span data-l="es">Empezar el diagnóstico gratis</span><span data-l="en">Start the free check on WhatsApp</span></a>
+      <a class="btn btn-ghost" href="#prices"><span data-l="he">לראות מחירים</span><span data-l="es">Ver precios</span><span data-l="en">See prices</span></a>
     </div>
-  </section>
-  <section>
-    <h2>מי אני</h2>
-    <p>יהושע שפריצר – כלכלן, MBA בהנדסה פיננסית ובנקאות, עבר בהצלחה את בחינות הרשות לניירות ערך לייעוץ השקעות. 15 שנה בבנקאות פרטית וניהול הון בישראל ובדרום אמריקה. עוסק פטור, לוד.</p>
-  </section>
-</div>
+    <div class="trust">
+      <div><b>0 ₪</b><span><span data-l="he">אבחון ותמהיל מומלץ</span><span data-l="es">diagnóstico y mix</span><span data-l="en">analysis and mix</span></span></div>
+      <div><b>6+</b><span><span data-l="he">בנקים בהגשה אחת</span><span data-l="es">bancos en una sola gestión</span><span data-l="en">banks in one submission</span></span></div>
+      <div><b>100%</b><span><span data-l="he">אונליין, מכל הארץ</span><span data-l="es">online, desde todo el país</span><span data-l="en">online, anywhere in Israel</span></span></div>
+      <div><b>3</b><span><span data-l="he">שפות: עב · ES · EN</span><span data-l="es">idiomas: HE · ES · EN</span><span data-l="en">languages: HE · ES · EN</span></span></div>
+    </div>
+  </div>
+</section>
 
-<div data-l="es">
-  <h1>Una buena hipoteca empieza por un buen mix</h1>
-  <p class="lead">Asesoría hipotecaria independiente en Israel. Analizo tus números, armo el mix que se adapta a tu vida y negocio con los bancos; vos solo firmás.</p>
-  <div class="cta">
-    <a class="primary" href="https://wa.me/972552848060">Escribime por WhatsApp</a>
-    <a class="secondary" href="mailto:yeoshua@spritzer-mashkanta.com">yeoshua@spritzer-mashkanta.com</a>
-  </div>
-  <section>
-    <h2>Para quién</h2>
-    <ul>
-      <li>Primera vivienda o cambio de vivienda</li>
-      <li>Refinanciación (מחזור) de una hipoteca existente</li>
-      <li>Olim y residentes en el exterior — atención en español, hebreo e inglés</li>
-    </ul>
-  </section>
-  <section>
-    <h2>Cómo funciona</h2>
-    <div class="steps">
-      <div class="step"><b>1 · Cuestionario por WhatsApp</b>Unos minutos, en tu idioma.</div>
-      <div class="step"><b>2 · Documentos</b>Mandás recibos de sueldo y extractos en el mismo chat.</div>
-      <div class="step"><b>3 · Llamada de asesoría</b>Repasamos juntos el mix recomendado y las alternativas.</div>
-      <div class="step"><b>4 · Bancos</b>Presento, comparo y negocio. Vos elegís y firmás.</div>
+<section>
+  <div class="wrap example">
+    <div>
+      <div class="eyebrow"><span data-l="he">למה זה משנה</span><span data-l="es">Por qué importa</span><span data-l="en">Why it matters</span></div>
+      <h2><span data-l="he">עשירית אחוז אחת שווה עשרות אלפי שקלים</span><span data-l="es">Una décima de punto vale decenas de miles de shekels</span><span data-l="en">One tenth of a percent is worth tens of thousands of shekels</span></h2>
+      <p class="sub">
+        <span data-l="he">הבנקים מתמחרים לפי אחוז המימון, יחס ההחזר, דירוג האשראי והתמהיל. רוב הלווים לא יודעים שמספיק לשנות פרט אחד כדי לעבור מדרגה. אני בודק את כל הפרמטרים לפני שאנחנו מגיעים לבנק – ואז הבנקים מתחרים עליכם.</span>
+        <span data-l="es">Los bancos ponen precio según el porcentaje de financiación, la relación cuota-ingreso, la calificación crediticia y el mix. Casi nadie sabe que a veces alcanza con cambiar un detalle para bajar de tramo. Reviso todo eso antes de ir al banco – y después los bancos compiten por ti.</span>
+        <span data-l="en">Banks price by loan-to-value, payment-to-income, credit score and mix. Most borrowers don't know that one small change can move them to a cheaper tier. I check all of it before we go to the bank – and then the banks compete for you.</span>
+      </p>
     </div>
-  </section>
-  <section>
-    <h2>Quién soy</h2>
-    <p>Yeoshua (Nicolás) Spritzer — economista, MBA en ingeniería financiera y banking, aprobado en los exámenes de la Autoridad de Valores de Israel. 15 años en banca privada y gestión patrimonial en Israel y Sudamérica. Registrado como עוסק פטור en Lod.</p>
-  </section>
-</div>
+    <div class="bigfig">
+      <div class="row"><span><span data-l="he">משכנתא</span><span data-l="es">Hipoteca</span><span data-l="en">Mortgage</span></span><span>1,500,000 ₪ · 25</span></div>
+      <div class="row"><span><span data-l="he">הפרש של 0.1% בריבית</span><span data-l="es">Diferencia de 0,1% en la tasa</span><span data-l="en">0.1% rate difference</span></span><b>≈ 25,000 ₪</b></div>
+      <div class="row"><span><span data-l="he">ירידה מ-62% ל-60% מימון</span><span data-l="es">Bajar de 62% a 60% de financiación</span><span data-l="en">Dropping from 62% to 60% LTV</span></span><b>≈ 40,000 ₪</b></div>
+      <div class="row"><span><span data-l="he">שכר הטרחה שלי</span><span data-l="es">Mis honorarios</span><span data-l="en">My fee</span></span><span>4,990 ₪</span></div>
+    </div>
+  </div>
+</section>
 
-<div data-l="en">
-  <h1>A good mortgage starts with the right mix</h1>
-  <p class="lead">Independent mortgage advisory in Israel. I review your numbers, build the mix that fits your life and negotiate with the banks — you just sign.</p>
-  <div class="cta">
-    <a class="primary" href="https://wa.me/972552848060">Message me on WhatsApp</a>
-    <a class="secondary" href="mailto:yeoshua@spritzer-mashkanta.com">yeoshua@spritzer-mashkanta.com</a>
-  </div>
-  <section>
-    <h2>Who it's for</h2>
-    <ul>
-      <li>First home or moving home</li>
-      <li>Refinancing an existing mortgage</li>
-      <li>Olim and non-residents — service in English, Hebrew and Spanish</li>
-    </ul>
-  </section>
-  <section>
-    <h2>How it works</h2>
-    <div class="steps">
-      <div class="step"><b>1 · Short WhatsApp questionnaire</b>A few minutes, in your language.</div>
-      <div class="step"><b>2 · Documents</b>Send payslips and bank statements in the same chat.</div>
-      <div class="step"><b>3 · Advisory call</b>We go through the recommended mix and the alternatives.</div>
-      <div class="step"><b>4 · Banks</b>I submit, compare and negotiate. You choose and sign.</div>
+<section class="alt" id="how">
+  <div class="wrap">
+    <div class="eyebrow"><span data-l="he">איך זה עובד</span><span data-l="es">Cómo funciona</span><span data-l="en">How it works</span></div>
+    <h2><span data-l="he">ארבעה שלבים, בלי לצאת מהבית</span><span data-l="es">Cuatro pasos, sin salir de tu casa</span><span data-l="en">Four steps, without leaving home</span></h2>
+    <p class="sub"><span data-l="he">את רוב העבודה עושה המערכת שבניתי – כך אני יכול להשקיע את הזמן במה שחשוב: התמהיל והמשא ומתן.</span><span data-l="es">Gran parte del trabajo lo hace el sistema que armé – así dedico el tiempo a lo que importa: el mix y la negociación.</span><span data-l="en">Most of the legwork is done by the system I built – so my time goes where it matters: the mix and the negotiation.</span></p>
+    <div class="grid4">
+      <div class="card"><div class="num">1</div><h3><span data-l="he">שאלון בוואטסאפ</span><span data-l="es">Cuestionario por WhatsApp</span><span data-l="en">WhatsApp questionnaire</span></h3><p><span data-l="he">בשפה שלכם ובקצב שלכם. אפשר לעצור ולהמשיך מתי שרוצים.</span><span data-l="es">En tu idioma y a tu ritmo. Puedes pausar y seguir cuando quieras.</span><span data-l="en">In your language, at your pace. Pause and resume anytime.</span></p></div>
+      <div class="card"><div class="num">2</div><h3><span data-l="he">מסמכים</span><span data-l="es">Documentos</span><span data-l="en">Documents</span></h3><p><span data-l="he">מצלמים תלושים ודפי חשבון באותו צ׳אט. המערכת קוראת אותם – אתם רק מאשרים את הנתונים.</span><span data-l="es">Sacas foto a los recibos y extractos en el mismo chat. El sistema los lee – tú solo confirmas los datos.</span><span data-l="en">Snap your payslips and statements in the same chat. The system reads them – you just confirm.</span></p></div>
+      <div class="card"><div class="num">3</div><h3><span data-l="he">ניתוח ותמהיל – חינם</span><span data-l="es">Análisis y mix – gratis</span><span data-l="en">Analysis and mix – free</span></h3><p><span data-l="he">ניתוח הפרופיל שלכם והתמהיל התיאורטי האידיאלי, ואחר כך שיחה שבה אני מסביר כל החלטה.</span><span data-l="es">El análisis de tu perfil y el mix teórico ideal, y después una llamada donde te explico cada decisión.</span><span data-l="en">Your profile analysis and ideal theoretical mix, then a call where I explain every decision.</span></p></div>
+      <div class="card"><div class="num">4</div><h3><span data-l="he">בנקים וחתימה</span><span data-l="es">Bancos y firma</span><span data-l="en">Banks and signing</span></h3><p><span data-l="he">אני מגיש לכל הבנקים, משווה, מתמקח ובודק את המסמכים לפני החתימה. אתם בוחרים וחותמים.</span><span data-l="es">Presento a todos los bancos, comparo, negocio y reviso los papeles antes de la firma. Tú eliges y firmas.</span><span data-l="en">I submit to all banks, compare, negotiate and check the papers before signing. You choose and sign.</span></p></div>
     </div>
-  </section>
-  <section>
-    <h2>About me</h2>
-    <p>Yeoshua Spritzer — economist, MBA in financial engineering and banking, passed the Israel Securities Authority adviser exams. 15 years in private banking and wealth management in Israel and South America. Registered sole proprietor (עוסק פטור), Lod, Israel.</p>
-  </section>
-</div>
+  </div>
+</section>
+
+<section id="prices">
+  <div class="wrap">
+    <div class="eyebrow"><span data-l="he">מחירים</span><span data-l="es">Precios</span><span data-l="en">Pricing</span></div>
+    <h2><span data-l="he">מחיר שקוף, מראש, בלי הפתעות</span><span data-l="es">Precio claro, de antemano, sin sorpresas</span><span data-l="en">Clear pricing, up front, no surprises</span></h2>
+    <p class="sub"><span data-l="he">רוב היועצים לא מפרסמים מחיר. אני כן. המחיר סופי – בלי מע״מ (עוסק פטור).</span><span data-l="es">La mayoría de los asesores no publica precios. Yo sí. El precio es final – sin IVA (עוסק פטור).</span><span data-l="en">Most advisors don't publish prices. I do. Prices are final – no VAT added.</span></p>
+    <div class="prices">
+      <div class="price">
+        <h3><span data-l="he">אבחון ותמהיל</span><span data-l="es">Diagnóstico y mix</span><span data-l="en">Analysis and mix</span></h3>
+        <div class="amt"><span data-l="he">חינם</span><span data-l="es">Gratis</span><span data-l="en">Free</span></div>
+        <div class="mkt"><span data-l="he">בלי התחייבות</span><span data-l="es">Sin compromiso</span><span data-l="en">No commitment</span></div>
+        <ul>
+          <li><span data-l="he">שאלון מקצועי בוואטסאפ</span><span data-l="es">Cuestionario profesional por WhatsApp</span><span data-l="en">Professional WhatsApp questionnaire</span></li>
+          <li><span data-l="he">ניתוח פרופיל וסכום משכנתא מקסימלי</span><span data-l="es">Análisis de perfil y monto máximo</span><span data-l="en">Profile analysis and maximum loan</span></li>
+          <li><span data-l="he">תמהיל תיאורטי אידיאלי</span><span data-l="es">Mix teórico ideal</span><span data-l="en">Ideal theoretical mix</span></li>
+          <li><span data-l="he">בדיקת כדאיות מחזור</span><span data-l="es">Chequeo de refinanciación</span><span data-l="en">Refinance check</span></li>
+        </ul>
+        <a class="btn btn-wa wa" href="https://wa.me/972552848060"><span data-l="he">להתחיל עכשיו</span><span data-l="es">Empezar ahora</span><span data-l="en">Start now</span></a>
+      </div>
+      <div class="price feat">
+        <div class="badge"><span data-l="he">הכי מבוקש</span><span data-l="es">El más pedido</span><span data-l="en">Most popular</span></div>
+        <h3><span data-l="he">משכנתא חדשה – ליווי מלא</span><span data-l="es">Hipoteca nueva – acompañamiento completo</span><span data-l="en">New mortgage – full service</span></h3>
+        <div class="amt">4,990 <small>₪</small></div>
+        <div class="mkt"><span data-l="he">מקובל בשוק: <s>כ-7,000 ₪ + מע״מ</s></span><span data-l="es">En el mercado: <s>~7.000 ₪ + IVA</s></span><span data-l="en">Market rate: <s>~7,000 ₪ + VAT</s></span></div>
+        <ul>
+          <li><span data-l="he">יד שנייה, קבלן, דירה בהנחה, בנייה עצמית</span><span data-l="es">Segunda mano, constructora, דירה בהנחה, construcción propia</span><span data-l="en">Resale, new build, דירה בהנחה, self-build</span></li>
+          <li><span data-l="he">הגשה לכל הבנקים ומשא ומתן</span><span data-l="es">Presentación a todos los bancos y negociación</span><span data-l="en">Submission to every bank and negotiation</span></li>
+          <li><span data-l="he">בדיקת מסמכי ההלוואה לפני חתימה</span><span data-l="es">Revisión de los papeles antes de firmar</span><span data-l="en">Loan papers reviewed before signing</span></li>
+          <li><span data-l="he">החזר 70% אם לא מתקבל אישור</span><span data-l="es">Devolución del 70% si no hay aprobación</span><span data-l="en">70% refund if no approval</span></li>
+        </ul>
+        <a class="btn btn-navy wa" href="https://wa.me/972552848060"><span data-l="he">להתחיל באבחון חינם</span><span data-l="es">Empezar con el diagnóstico gratis</span><span data-l="en">Start with the free check</span></a>
+      </div>
+      <div class="price">
+        <h3><span data-l="he">מחזור משכנתא / הלוואה לכל מטרה</span><span data-l="es">Refinanciación / préstamo sobre tu propiedad</span><span data-l="en">Refinance / home-equity loan</span></h3>
+        <div class="amt">3,490 <small>₪</small></div>
+        <div class="mkt"><span data-l="he">עם התחייבות לחיסכון</span><span data-l="es">Con garantía de ahorro</span><span data-l="en">With a savings guarantee</span></div>
+        <ul>
+          <li><span data-l="he">חישוב עמלות פירעון וכדאיות</span><span data-l="es">Cálculo de penalidades y conveniencia</span><span data-l="en">Prepayment fees and break-even</span></li>
+          <li><span data-l="he">תמהיל חדש והגשה לכל הבנקים</span><span data-l="es">Mix nuevo y presentación a todos los bancos</span><span data-l="en">New mix, submitted to every bank</span></li>
+          <li><span data-l="he">אם החיסכון לא עולה פי 10 על שכר הטרחה – לא משלמים</span><span data-l="es">Si el ahorro no supera 10 veces mis honorarios, no pagas</span><span data-l="en">If savings aren't 10× my fee, you don't pay</span></li>
+        </ul>
+        <a class="btn btn-wa wa" href="https://wa.me/972552848060"><span data-l="he">לבדוק אם משתלם</span><span data-l="es">Ver si me conviene</span><span data-l="en">Check if it pays off</span></a>
+      </div>
+    </div>
+    <div class="extras">
+      <div><b>+2,000 ₪</b> · <span data-l="he">תיק מורכב: עצמאים, הכנסות מחו״ל, היסטוריית אשראי בעייתית, משכנתא הפוכה</span><span data-l="es">Caso complejo: independientes, ingresos del exterior, historial bancario dañado, hipoteca inversa</span><span data-l="en">Complex file: self-employed, foreign income, credit issues, reverse mortgage</span></div>
+      <div><b>+1,000 ₪</b> · <span data-l="he">פגישה פרונטלית</span><span data-l="es">Reunión presencial</span><span data-l="en">In-person meeting</span></div>
+    </div>
+    <p class="fine"><span data-l="he">תשלום: 30% בפתיחת התיק, 70% בחתימה מול הבנק. ״מקובל בשוק״ – לפי פרסומים בתקשורת הכלכלית ב-2025–2026.</span><span data-l="es">Pago: 30% al empezar y 70% cuando firmas con el banco. "En el mercado": según publicaciones de la prensa económica israelí 2025–2026.</span><span data-l="en">Payment: 30% at start, 70% when you sign with the bank. "Market rate" per Israeli financial press, 2025–2026.</span></p>
+  </div>
+</section>
+
+<section class="alt" id="about">
+  <div class="wrap about">
+    <div class="avatar">YS</div>
+    <div>
+      <div class="eyebrow"><span data-l="he">מי אני</span><span data-l="es">Quién soy</span><span data-l="en">About me</span></div>
+      <h2><span data-l="he">יהושע שפריצר</span><span data-l="es">Yeoshua (Nicolás) Spritzer</span><span data-l="en">Yeoshua Spritzer</span></h2>
+      <p>
+        <span data-l="he">כלכלן, MBA בהנדסה פיננסית ובנקאות, ועברתי את בחינות הרשות לניירות ערך לייעוץ השקעות. 15 שנה בבנקאות פרטית ובניהול הון בישראל ובדרום אמריקה – כולל בנק לאומי. אני עובד רק בשבילכם, לא בשביל הבנק: שכר הטרחה היחיד שלי הוא מכם.</span>
+        <span data-l="es">Economista, MBA en ingeniería financiera y banca, aprobé los exámenes de la Autoridad de Valores de Israel. 15 años en banca privada y gestión patrimonial en Israel y Sudamérica, incluido Bank Leumi. Trabajo solo para ti, no para el banco: mis únicos honorarios son los tuyos.</span>
+        <span data-l="en">Economist, MBA in financial engineering and banking, passed the Israel Securities Authority adviser exams. 15 years in private banking and wealth management in Israel and South America, including Bank Leumi. I work only for you, not for the bank: my only fee is yours.</span>
+      </p>
+      <div class="creds">
+        <span><span data-l="he">כלכלן</span><span data-l="es">Economista</span><span data-l="en">Economist</span></span>
+        <span>MBA</span>
+        <span><span data-l="he">בחינות רשות ני״ע</span><span data-l="es">Exámenes ISA</span><span data-l="en">ISA exams</span></span>
+        <span><span data-l="he">15 שנה בבנקאות</span><span data-l="es">15 años en banca</span><span data-l="en">15 years in banking</span></span>
+        <span><span data-l="he">עולה – מבין עולים</span><span data-l="es">Hice aliá: entiendo a los olim</span><span data-l="en">An oleh myself</span></span>
+      </div>
+      <h3 style="margin:28px 0 6px"><span data-l="he">רשום כיועץ חיצוני בבנקים</span><span data-l="es">Registrado como asesor externo en</span><span data-l="en">Registered external advisor at</span></h3>
+      <div class="banks"><span>הפועלים</span><span>מזרחי טפחות</span><span>דיסקונט</span><span>הבינלאומי</span><span>מרכנתיל</span><span>ירושלים</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow"><span data-l="he">שאלות נפוצות</span><span data-l="es">Preguntas frecuentes</span><span data-l="en">FAQ</span></div>
+    <h2><span data-l="he">מה ששואלים אותי הכי הרבה</span><span data-l="es">Lo que más me preguntan</span><span data-l="en">What people ask most</span></h2>
+    <details><summary><span data-l="he">האבחון באמת חינם?</span><span data-l="es">¿El diagnóstico es gratis de verdad?</span><span data-l="en">Is the analysis really free?</span></summary><p><span data-l="he">כן. מקבלים ניתוח פרופיל ותמהיל תיאורטי בלי לשלם ובלי להתחייב. משלמים רק אם מחליטים שאני מלווה אתכם מול הבנקים.</span><span data-l="es">Sí. Recibes el análisis de tu perfil y el mix teórico sin pagar ni comprometerte. Pagas solo si decides que te acompañe frente a los bancos.</span><span data-l="en">Yes. You get a profile analysis and a theoretical mix with no payment and no commitment. You only pay if you choose full service.</span></p></details>
+    <details><summary><span data-l="he">צריך להגיע לפגישה או לבנק?</span><span data-l="es">¿Tengo que ir a alguna reunión o al banco?</span><span data-l="en">Do I need to come to a meeting or to the bank?</span></summary><p><span data-l="he">לא. הכל מתנהל בוואטסאפ ובטלפון. לבנק מגיעים רק לחתימה – ואני בודק את המסמכים לפני כן ונשאר זמין בטלפון.</span><span data-l="es">No. Todo es por WhatsApp y teléfono. Al banco vas solo a firmar – antes reviso los papeles y estoy disponible por teléfono.</span><span data-l="en">No. Everything is done over WhatsApp and phone. You go to the bank only to sign – I review the papers first and stay on call.</span></p></details>
+    <details><summary><span data-l="he">אילו מסמכים צריך?</span><span data-l="es">¿Qué documentos necesito?</span><span data-l="en">Which documents do I need?</span></summary><p><span data-l="he">תעודת זהות וספח, 3 תלושי שכר (או שומות ואישור רו״ח לעצמאים), דפי חשבון ל-3 חודשים ואישור על הון עצמי. הבוט אומר בדיוק מה חסר לפי המקרה שלכם.</span><span data-l="es">ת"ז con ספח, 3 recibos de sueldo (o שומות y carta del contador si eres independiente), 3 meses de movimientos de cuenta y comprobante de ahorros. El bot te dice exactamente qué falta según tu caso.</span><span data-l="en">ID with appendix, 3 payslips (or tax assessments and an accountant's letter if self-employed), 3 months of bank statements and proof of savings. The bot tells you exactly what's missing for your case.</span></p></details>
+    <details><summary><span data-l="he">מה אם הבנק לא מאשר?</span><span data-l="es">¿Y si el banco no aprueba?</span><span data-l="en">What if the bank says no?</span></summary><p><span data-l="he">מגישים לכמה בנקים במקביל, ואם בסוף אין אישור – מחזיר לכם 70% משכר הטרחה.</span><span data-l="es">Presentamos a varios bancos a la vez, y si al final no hay aprobación, te devuelvo el 70% de los honorarios.</span><span data-l="en">We apply to several banks at once, and if there's no approval in the end, I refund 70% of the fee.</span></p></details>
+    <details><summary><span data-l="he">אתה מקבל עמלות מהבנקים?</span><span data-l="es">¿Cobras comisiones de los bancos?</span><span data-l="en">Do you get commissions from banks?</span></summary><p><span data-l="he">לא. אני עצמאי ושכר הטרחה היחיד שלי הוא מכם – לכן אין לי סיבה להעדיף בנק אחד על אחר.</span><span data-l="es">No. Soy independiente y mis únicos honorarios son los tuyos – por eso no tengo motivo para preferir un banco sobre otro.</span><span data-l="en">No. I'm independent and my only fee comes from you – so I have no reason to favour one bank over another.</span></p></details>
+    <details><summary><span data-l="he">כמה זמן לוקח התהליך?</span><span data-l="es">¿Cuánto tarda el proceso?</span><span data-l="en">How long does it take?</span></summary><p><span data-l="he">השאלון לוקח כ-45 דקות. אחרי שהמסמכים מלאים, אישור עקרוני מגיע בדרך כלל תוך כמה ימי עבודה, וההלוואה כולה תוך 3–6 שבועות, תלוי בבנק ובעסקה.</span><span data-l="es">El cuestionario lleva unos 45 minutos. Con los documentos completos, la aprobación de principio suele llegar en pocos días hábiles, y todo el préstamo en 3 a 6 semanas, según el banco y la operación.</span><span data-l="en">The questionnaire takes about 45 minutes. Once documents are in, approval in principle usually comes within a few business days, and the full loan in 3–6 weeks depending on the bank and the deal.</span></p></details>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="final">
+      <h2><span data-l="he">מתחילים באבחון חינם</span><span data-l="es">Empieza con el diagnóstico gratis</span><span data-l="en">Start with the free check</span></h2>
+      <p><span data-l="he">שולחים הודעה, עונים על השאלון בזמן שנוח לכם, ומקבלים ניתוח ותמהיל – בלי עלות ובלי התחייבות.</span><span data-l="es">Envías un mensaje, respondes el cuestionario cuando te resulte cómodo y recibes el análisis y el mix – sin costo ni compromiso.</span><span data-l="en">Send a message, answer the questionnaire whenever suits you, and get your analysis and mix – free, no strings.</span></p>
+      <a class="btn btn-wa wa" href="https://wa.me/972552848060">WhatsApp · 055-284-8060</a>
+    </div>
+  </div>
+</section>
 
 <footer>
-  <span data-l="he">© 2026 יהושע שפריצר · <a href="https://claude.ai/artifact/1MNDovtYvNipvsfVz3ZNSH">מדיניות פרטיות</a> · <a href="https://wa.me/972552848060">055-284-8060</a></span>
-  <span data-l="es">© 2026 Yeoshua Spritzer · <a href="https://claude.ai/artifact/1MNDovtYvNipvsfVz3ZNSH">Política de privacidad</a> · <a href="https://wa.me/972552848060">055-284-8060</a></span>
-  <span data-l="en">© 2026 Yeoshua Spritzer · <a href="https://claude.ai/artifact/1MNDovtYvNipvsfVz3ZNSH">Privacy policy</a> · <a href="https://wa.me/972552848060">055-284-8060</a></span>
+  <div class="wrap">
+    <div>© Spritzer Mashkanta · <span data-l="he">יהושע שפריצר, עוסק פטור, לוד</span><span data-l="es">Yeoshua Spritzer, עוסק פטור, Lod</span><span data-l="en">Yeoshua Spritzer, sole proprietor, Lod</span></div>
+    <div><a href="mailto:yeoshua@spritzer-mashkanta.com">yeoshua@spritzer-mashkanta.com</a> · <a href="https://claude.ai/artifact/1MNDovtYvNipvsfVz3ZNSH"><span data-l="he">מדיניות פרטיות</span><span data-l="es">Privacidad</span><span data-l="en">Privacy</span></a></div>
+  </div>
 </footer>
-</main>
+
+<a class="float wa" href="https://wa.me/972552848060" aria-label="WhatsApp"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.8-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2.1 1.1 1 2.1 1.3 2.4 1.4.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.2 1.5z"/></svg></a>
+
 <script>
 (function(){
-  var root=document.documentElement,btns=document.querySelectorAll('.lang button');
-  function set(l){root.setAttribute('data-lang',l);root.setAttribute('dir',l==='he'?'rtl':'ltr');root.setAttribute('lang',l);
-    btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.set===l))});
-    try{localStorage.setItem('lang',l)}catch(e){}}
-  btns.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.set)})});
-  var saved=null;try{saved=localStorage.getItem('lang')}catch(e){}
-  var nav=(navigator.language||'').slice(0,2);
-  set(saved||(nav==='es'?'es':nav==='en'?'en':'he'));
+  var MSG={he:"שלום, אשמח לאבחון משכנתא חינם",es:"Hola, quiero el diagnóstico hipotecario gratis",en:"Hi, I'd like the free mortgage check"};
+  function setLang(l){
+    var h=document.documentElement;
+    h.setAttribute("data-lang",l);h.lang=l;h.dir=(l==="he")?"rtl":"ltr";
+    document.querySelectorAll(".lang button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.set===l?"true":"false")});
+    document.querySelectorAll("a.wa").forEach(function(a){a.href="https://wa.me/972552848060?text="+encodeURIComponent(MSG[l])});
+    try{localStorage.setItem("lang",l)}catch(e){}
+  }
+  document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){setLang(b.dataset.set)})});
+  var l="he";
+  try{l=new URLSearchParams(location.search).get("lang")||localStorage.getItem("lang")||((navigator.language||"").slice(0,2)==="es"?"es":(navigator.language||"").slice(0,2)==="en"?"en":"he")}catch(e){}
+  if(!MSG[l])l="he";
+  setLang(l);
 })();
 </script>
 </body>
