@@ -277,7 +277,8 @@ async def bot_step(req: Request):
     state, out = bot_engine.step(state, msg)
     msgs = []
     for m in out["messages"]:
-        body = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, **m}
+        dest = {"to": phone} if phone.isdigit() else {"recipient": phone}
+        body = {"messaging_product": "whatsapp", "recipient_type": "individual", **dest, **m}
         msgs.append(json.dumps(body, ensure_ascii=False))
     notify, result, s1, report_b64 = "", "", "", ""
     for ev in out["events"]:
@@ -307,7 +308,24 @@ async def bot_step(req: Request):
             except Exception as e:  # el informe no puede frenar el cierre
                 report_b64 = ""
                 notify += f"\n(No se pudo generar el PDF: {e})"
-    return {"report_b64": report_b64, "report_name": f"Informe_{(state['a'].get('name') or 'cliente').replace(' ', '_')}_{phone}.pdf" if report_b64 else "",
+    alert, contract_b64, contract_json, contract_name = "", "", "", ""
+    for ev in out["events"]:
+        if ev["type"] == "note" and state.get("done"):
+            alert += f"💬 {state['a'].get('name') or ''} ({phone}): {ev.get('text')}\n"
+        if ev["type"] == "contract":
+            d = ev["data"]
+            try:
+                import base64, contract
+                contract_b64 = base64.b64encode(contract.build(d)).decode()
+                contract_name = f"Contrato_{d['borrowers'][0]['name'].replace(' ', '_')}_{phone}.pdf"
+                contract_json = json.dumps({"a": [{"recipient_email": b["email"], "recipient_name": b["name"], "action_type": "SIGN",
+                                             "signing_order": i} for i, b in enumerate(d["borrowers"], 1)]}, ensure_ascii=False)
+                alert += (f"📝 Contrato enviado a firmar: {' y '.join(b['name'] for b in d['borrowers'])} ({phone}) · "
+                          f"{d['op']} · honorarios {d['fee']} ₪ ({d['fee_detail']}). Te aviso cuando firme.\n")
+            except Exception as e:
+                alert += f"⚠️ No se pudo generar el contrato de {phone}: {e}\n"
+    return {"lang": state.get("lang") or "es", "alert": alert.strip(), "contract_b64": contract_b64, "contract_name": contract_name, "contract_json": contract_json,
+            "report_b64": report_b64, "report_name": f"Informe_{(state['a'].get('name') or 'cliente').replace(' ', '_')}_{phone}.pdf" if report_b64 else "",
             "extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
             "events_json": json.dumps(out["events"], ensure_ascii=False), "done": bool(out.get("done")),
             "notify": notify, "result_json": result}
@@ -382,7 +400,7 @@ async def bot_prefill(req: Request):
                     pass
     pre = bot_engine.extraction_to_prefill(state, items)
     state, out = bot_engine.resume_after_extraction(state, pre)
-    msgs = [json.dumps({"messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, **m}, ensure_ascii=False)
+    msgs = [json.dumps({"messaging_product": "whatsapp", "recipient_type": "individual", **({"to": phone} if phone.isdigit() else {"recipient": phone}), **m}, ensure_ascii=False)
             for m in out["messages"]]
     return {"state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
             "pre": pre, "items_read": len(items), "done": bool(out.get("done"))}
