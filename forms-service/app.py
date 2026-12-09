@@ -327,6 +327,11 @@ async def bot_step(req: Request):
                 notify += f"\n(No se pudo generar el PDF: {e})"
     alert, contract_b64, contract_json, contract_name = "", "", "", ""
     for ev in out["events"]:
+        if ev["type"] == "done":
+            p, a = ev.get("profile") or {}, ev.get("answers") or {}
+            alert += (f"📋 Cuestionario completo: {a.get('name') or ''} ({phone}) · {a.get('op') or a.get('need') or ''} · "
+                      f"préstamo ~{p.get('loan')} a {p.get('years')} años · cuota ~{p.get('payment')} · "
+                      f"{len(p.get('flags') or [])} alerta(s). El informe PDF queda en su carpeta de Drive.\n")
         if ev["type"] == "note" and state.get("done"):
             alert += f"💬 {state['a'].get('name') or ''} ({phone}): {ev.get('text')}\n"
         if ev["type"] == "contract":
