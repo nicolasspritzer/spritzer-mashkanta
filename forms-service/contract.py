@@ -232,8 +232,8 @@ def build(data: dict) -> bytes:
                         d.c.drawImage(SIG, W - MX - 60 * mm, y - 16.5 * mm, width=36 * mm, height=13.5 * mm, mask="auto")
                     d.c.drawString(W - MX - 145 * mm, y - 15 * mm, vals["date"])
                 else:
-                    d.tag(W - MX - 74 * mm, y - 15 * mm, f"{{{{Signature:Recipient{rec}}}}}")
-                    d.tag(W - MX - 149 * mm, y - 15 * mm, f"{{{{Signdate:Recipient{rec}}}}}")
+                    d.tag(W - MX - 74 * mm, y - 16 * mm, f"{{{{Signature:Recipient{rec}}}}}", size=17)
+                    d.tag(W - MX - 150 * mm, y - 15.5 * mm, f"{{{{Signdate:Recipient{rec}}}}}", size=12)
                 d.y = y - 26 * mm
     return d.save()
 
