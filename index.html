@@ -111,9 +111,82 @@ footer{padding:34px 0 90px;color:var(--muted);font-size:.9rem}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 footer a{color:var(--navy2)}
 .float{position:fixed;bottom:18px;inset-inline-end:18px;z-index:30;width:58px;height:58px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.4)}
+/* promo bar */
+.promo{background:var(--gold);color:#3a2a06;text-align:center;font-weight:700;font-size:.92rem;padding:8px 14px}
+.promo a{text-decoration:underline}
+/* bank marquee */
+.marquee{background:#fff;border-bottom:1px solid var(--line);padding:18px 0;overflow:hidden}
+.marquee .lbl{text-align:center;color:var(--muted);font-size:.85rem;font-weight:700;margin-bottom:10px}
+.mq{display:flex;width:max-content;animation:mq 28s linear infinite;direction:ltr}
+.mq span{flex:none;margin:0 10px;padding:10px 20px;border:1px solid var(--line);border-radius:12px;font-weight:800;color:var(--navy);background:#fbfcfc;white-space:nowrap}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.mq{animation:none;flex-wrap:wrap;justify-content:center;width:auto}}
+/* types */
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.types{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.types{grid-template-columns:1fr}}
+.type{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;border-top:4px solid var(--navy)}
+.type h3{margin:0 0 4px;font-size:1.04rem}
+.type .k{display:inline-block;font-size:.78rem;font-weight:800;color:var(--navy2);background:#eef3f6;border-radius:999px;padding:2px 9px;margin-bottom:8px}
+.type p{margin:0;color:var(--muted);font-size:.93rem}
+/* system */
+.sys{display:grid;grid-template-columns:1fr 340px;gap:36px;align-items:center}
+@media(max-width:860px){.sys{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 22px}
+.chips span{background:#eef3f6;color:var(--navy);border-radius:999px;padding:6px 12px;font-size:.88rem;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.stats b{display:block;font-size:1.6rem;color:var(--navy)}
+.stats span{font-size:.85rem;color:var(--muted)}
+.phone{background:#0b141a;border-radius:34px;padding:12px;box-shadow:0 30px 60px -25px rgba(0,0,0,.5);max-width:340px;margin:0 auto}
+.phone .scr{background:#efeae2;border-radius:24px;overflow:hidden}
+.phone .hd{background:#075e54;color:#fff;padding:12px 14px;font-weight:700;font-size:.92rem}
+.phone .hd small{display:block;font-weight:400;opacity:.8;font-size:.75rem}
+.phone .bd{padding:12px;display:flex;flex-direction:column;gap:8px;min-height:380px}
+.bb{max-width:85%;padding:8px 11px;border-radius:10px;font-size:.86rem;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);opacity:0;transform:translateY(6px);transition:.4s}
+.bb.on{opacity:1;transform:none}
+.bb.in{background:#fff;align-self:flex-start}
+.bb.out{background:#d9fdd3;align-self:flex-end}
+.bb .opts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.bb .opts i{font-style:normal;border:1px solid #b9d7c9;color:#075e54;border-radius:8px;padding:2px 8px;font-size:.8rem}
+/* features */
+.feat2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+@media(max-width:760px){.feat2{grid-template-columns:1fr}}
+.feat2 .card{display:flex;gap:16px;align-items:flex-start}
+.feat2 .ico{flex:none;width:46px;height:46px;border-radius:12px;background:var(--navy);color:var(--gold);display:grid;place-items:center;font-size:1.3rem;margin:0}
+.scen{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:22px}
+@media(max-width:760px){.scen{grid-template-columns:repeat(2,1fr)}}
+.scen div{background:var(--navy);color:#fff;border-radius:12px;padding:12px;font-size:.85rem}
+.scen b{display:block;color:var(--gold);font-size:1rem}
+.price .amt s{font-size:1.1rem;color:var(--muted);font-weight:600;margin-inline-start:8px}
+/* site chat */
+.chatbtn{position:fixed;bottom:86px;inset-inline-end:18px;z-index:31;height:50px;padding:0 18px;border-radius:999px;background:var(--navy);color:#fff;border:0;font:inherit;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);cursor:pointer}
+.chatbtn .dot{width:9px;height:9px;border-radius:50%;background:#4ade80}
+.chat{position:fixed;bottom:18px;inset-inline-end:18px;z-index:40;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 40px));background:#fff;border-radius:18px;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);display:none;flex-direction:column;overflow:hidden}
+.chat.open{display:flex}
+.chat .ch{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.chat .ch b{display:block}
+.chat .ch small{opacity:.8;font-size:.78rem}
+.chat .ch button{background:none;border:0;color:#fff;font-size:1.5rem;cursor:pointer;line-height:1}
+.chat .cb{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#f5f7f8}
+.cm{max-width:88%;padding:9px 12px;border-radius:12px;font-size:.92rem;line-height:1.45;white-space:pre-line}
+.cm.b{background:#fff;border:1px solid var(--line);align-self:flex-start}
+.cm.u{background:var(--navy);color:#fff;align-self:flex-end}
+.cq{display:flex;flex-wrap:wrap;gap:6px}
+.cq button{border:1px solid #c6d4dc;background:#fff;color:var(--navy);border-radius:999px;padding:6px 11px;font:inherit;font-size:.84rem;cursor:pointer}
+.cq a{background:var(--wa);color:#08321b;border-radius:999px;padding:7px 13px;font-size:.86rem;font-weight:700;text-decoration:none}
+.chat form{display:flex;border-top:1px solid var(--line)}
+.chat input{flex:1;border:0;padding:14px;font:inherit;font-size:.95rem;outline:none}
+.chat form button{border:0;background:none;color:var(--navy);font-weight:800;padding:0 16px;cursor:pointer}
 </style>
 </head>
 <body>
+
+<div class="promo">
+  <span data-l="he">🎉 מבצע השקה: ל-10 הלקוחות הראשונים – ליווי מלא ב-2,999 ₪ בלבד. <a href="#prices">לפרטים</a></span>
+  <span data-l="es">🎉 Promo de lanzamiento: para los primeros 10 clientes, acompañamiento completo a solo 2.999 ₪. <a href="#prices">Ver más</a></span>
+  <span data-l="en">🎉 Launch offer: first 10 clients get full service for just 2,999 ₪. <a href="#prices">Details</a></span>
+</div>
 
 <header class="top">
   <div class="wrap">
@@ -158,6 +231,11 @@ footer a{color:var(--navy2)}
   </div>
 </section>
 
+<div class="marquee">
+  <div class="lbl"><span data-l="he">מגיש את התיק שלכם לכל הבנקים במקביל – והם מתחרים עליכם</span><span data-l="es">Presento tu expediente a todos los bancos a la vez – y compiten por ti</span><span data-l="en">I submit your file to every bank at once – and they compete for you</span></div>
+  <div class="mq"><span>בנק הפועלים</span><span>מזרחי טפחות</span><span>דיסקונט</span><span>הבינלאומי</span><span>מרכנתיל</span><span>בנק ירושלים</span><span>בנק הפועלים</span><span>מזרחי טפחות</span><span>דיסקונט</span><span>הבינלאומי</span><span>מרכנתיל</span><span>בנק ירושלים</span><span>בנק הפועלים</span><span>מזרחי טפחות</span><span>דיסקונט</span><span>הבינלאומי</span><span>מרכנתיל</span><span>בנק ירושלים</span><span>בנק הפועלים</span><span>מזרחי טפחות</span><span>דיסקונט</span><span>הבינלאומי</span><span>מרכנתיל</span><span>בנק ירושלים</span></div>
+</div>
+
 <section>
   <div class="wrap example">
     <div>
@@ -173,12 +251,69 @@ footer a{color:var(--navy2)}
       <div class="row"><span><span data-l="he">משכנתא</span><span data-l="es">Hipoteca</span><span data-l="en">Mortgage</span></span><span>1,500,000 ₪ · 25</span></div>
       <div class="row"><span><span data-l="he">הפרש של 0.1% בריבית</span><span data-l="es">Diferencia de 0,1% en la tasa</span><span data-l="en">0.1% rate difference</span></span><b>≈ 25,000 ₪</b></div>
       <div class="row"><span><span data-l="he">ירידה מ-62% ל-60% מימון</span><span data-l="es">Bajar de 62% a 60% de financiación</span><span data-l="en">Dropping from 62% to 60% LTV</span></span><b>≈ 40,000 ₪</b></div>
-      <div class="row"><span><span data-l="he">שכר הטרחה שלי</span><span data-l="es">Mis honorarios</span><span data-l="en">My fee</span></span><span>4,990 ₪</span></div>
+      <div class="row"><span><span data-l="he">שכר הטרחה שלי</span><span data-l="es">Mis honorarios</span><span data-l="en">My fee</span></span><span>2,999 ₪</span></div>
     </div>
   </div>
 </section>
 
-<section class="alt" id="how">
+<section class="alt" id="types">
+  <div class="wrap">
+    <div class="eyebrow"><span data-l="he">כל סוגי המשכנתאות</span><span data-l="es">Todos los tipos de hipoteca</span><span data-l="en">Every type of mortgage</span></div>
+    <h2><span data-l="he">לא משנה מה אתם קונים – יש לזה מסלול</span><span data-l="es">No importa qué compres: hay un camino para eso</span><span data-l="en">Whatever you're buying, there's a route for it</span></h2>
+    <p class="sub"><span data-l="he">כל סוג משכנתא בא עם כללים, תקרות מימון ומלכודות משלו. השאלון מזהה את המקרה שלכם ומתאים את כל הניתוח אליו.</span><span data-l="es">Cada tipo de hipoteca tiene sus reglas, topes de financiación y trampas. El cuestionario detecta tu caso y adapta todo el análisis.</span><span data-l="en">Each mortgage type has its own rules, LTV caps and pitfalls. The questionnaire identifies your case and tailors the whole analysis to it.</span></p>
+    <div class="types">
+      <div class="type"><span class="k"><span data-l="he">עד 75% מימון</span><span data-l="es">Hasta 75%</span><span data-l="en">Up to 75% LTV</span></span><h3><span data-l="he">דירה ראשונה</span><span data-l="es">Primera vivienda</span><span data-l="en">First home</span></h3><p><span data-l="he">למי שאין דירה. כולל בדיקת זכאות של משרד השיכון ושילוב הלוואת הזכאות בתמהיל.</span><span data-l="es">Si no tienes otra vivienda. Incluye el chequeo de זכאות del Ministerio de Vivienda y cómo sumarla al mix.</span><span data-l="en">If you don't own a home. Includes the Housing Ministry eligibility check and fitting that loan into the mix.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">עד 70% מימון</span><span data-l="es">Hasta 70%</span><span data-l="en">Up to 70% LTV</span></span><h3><span data-l="he">דירה חלופית</span><span data-l="es">Vivienda de reemplazo</span><span data-l="en">Replacement home</span></h3><p><span data-l="he">מוכרים דירה וקונים אחרת. מתכננים את המעבר כך שלא תשלמו פעמיים.</span><span data-l="es">Vendes una vivienda y compras otra. Planificamos el paso para que no pagues doble.</span><span data-l="en">Selling one home and buying another, planned so you don't pay twice.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">עד 50% מימון</span><span data-l="es">Hasta 50%</span><span data-l="en">Up to 50% LTV</span></span><h3><span data-l="he">דירה להשקעה</span><span data-l="es">Vivienda de inversión</span><span data-l="en">Investment property</span></h3><p><span data-l="he">דירה נוספת. בונים את התמהיל לפי שכר הדירה והתזרים שלכם.</span><span data-l="es">Una vivienda adicional. Armamos el mix según el alquiler y tu flujo de caja.</span><span data-l="en">An additional property, with the mix built around rent and cash flow.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">משיכות בשלבים</span><span data-l="es">Desembolsos por etapas</span><span data-l="en">Staged drawdowns</span></span><h3><span data-l="he">קבלן / על הנייר</span><span data-l="es">De constructora / en pozo</span><span data-l="en">New build (off-plan)</span></h3><p><span data-l="he">התשלומים לקבלן בשלבים ומוצמדים למדד תשומות הבנייה. מתאימים את המשיכות ללוח שלו.</span><span data-l="es">Pagos por etapas, indexados al índice de la construcción. Ajustamos los desembolsos al calendario de la constructora.</span><span data-l="en">Payments in stages, linked to the construction index. Drawdowns matched to the developer's schedule.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">תוכנית ממשלתית</span><span data-l="es">Programa del gobierno</span><span data-l="en">Government program</span></span><h3><span data-l="he">דירה בהנחה / מחיר מטרה</span><span data-l="es">דירה בהנחה / מחיר מטרה</span><span data-l="en">Discounted-housing lottery</span></h3><p><span data-l="he">דרישות ולוחות זמנים משלה. מכינים את התיק מראש כדי לא לפספס את המועד.</span><span data-l="es">Tiene requisitos y plazos propios. Preparamos el expediente antes para no perder la fecha.</span><span data-l="en">Its own rules and deadlines. We prepare the file early so you don't miss them.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">לפי שלבי הבנייה</span><span data-l="es">Según avance de obra</span><span data-l="en">Released per build stage</span></span><h3><span data-l="he">בנייה עצמית</span><span data-l="es">Construcción propia</span><span data-l="en">Self-build</span></h3><p><span data-l="he">הכסף משתחרר לפי התקדמות הבנייה ובדיקת שמאי. מתכננים את התזרים מההתחלה.</span><span data-l="es">El dinero se libera según el avance de obra y la tasación. Planificamos el flujo desde el principio.</span><span data-l="en">Funds released as building progresses and the appraiser signs off. Cash flow planned from day one.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">בודקים כדאיות</span><span data-l="es">Vemos si conviene</span><span data-l="en">Is it worth it?</span></span><h3><span data-l="he">מחזור משכנתא</span><span data-l="es">Refinanciación</span><span data-l="en">Refinance</span></h3><p><span data-l="he">מחשבים את עמלות הפירעון מול החיסכון ומחליטים רק אם זה משתלם באמת.</span><span data-l="es">Calculamos las penalidades frente al ahorro y avanzamos solo si de verdad conviene.</span><span data-l="en">We weigh prepayment fees against savings and go ahead only if it really pays.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">עד 50% משווי הנכס</span><span data-l="es">Hasta 50% del valor</span><span data-l="en">Up to 50% of value</span></span><h3><span data-l="he">הלוואה לכל מטרה</span><span data-l="es">Préstamo sobre tu propiedad</span><span data-l="en">Home-equity loan</span></h3><p><span data-l="he">כסף נזיל בריבית של משכנתא, מול הדירה שכבר בבעלותכם.</span><span data-l="es">Dinero líquido a tasa de hipoteca, con garantía en la vivienda que ya tienes.</span><span data-l="en">Cash at mortgage rates, secured on the home you already own.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">לטווח קצר</span><span data-l="es">Corto plazo</span><span data-l="en">Short term</span></span><h3><span data-l="he">הלוואת גישור</span><span data-l="es">Préstamo puente</span><span data-l="en">Bridge loan</span></h3><p><span data-l="he">כשקונים לפני שמכרו. מגשרים עד שהכסף מהדירה הקודמת נכנס.</span><span data-l="es">Cuando compras antes de vender. Cubre el hueco hasta que entra el dinero de la vivienda anterior.</span><span data-l="en">Buying before you've sold. Covers the gap until the old home's money arrives.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">מגיל 60</span><span data-l="es">Desde los 60</span><span data-l="en">Age 60+</span></span><h3><span data-l="he">משכנתא הפוכה</span><span data-l="es">Hipoteca inversa</span><span data-l="en">Reverse mortgage</span></h3><p><span data-l="he">כסף מהדירה בלי החזר חודשי. ההלוואה נפרעת בסוף התקופה.</span><span data-l="es">Dinero de tu vivienda sin cuota mensual. El préstamo se cancela al final.</span><span data-l="en">Money from your home with no monthly payment; repaid at the end.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">הכנסות מחו״ל</span><span data-l="es">Ingresos del exterior</span><span data-l="en">Foreign income</span></span><h3><span data-l="he">עולים ותושבי חוץ</span><span data-l="es">Olim y residentes en el exterior</span><span data-l="en">Olim & foreign residents</span></h3><p><span data-l="he">הכנסות ומסמכים מחו״ל, בעברית, ספרדית ואנגלית. לתושבי חוץ – עד 50% מימון.</span><span data-l="es">Ingresos y papeles del exterior, en hebreo, español e inglés. Para residentes en el exterior, hasta 50%.</span><span data-l="en">Foreign income and paperwork, in Hebrew, Spanish or English. Foreign residents: up to 50% LTV.</span></p></div>
+      <div class="type"><span class="k"><span data-l="he">עצמאים · אשראי</span><span data-l="es">Independientes · crédito</span><span data-l="en">Self-employed · credit</span></span><h3><span data-l="he">תיקים מורכבים</span><span data-l="es">Casos complejos</span><span data-l="en">Complex cases</span></h3><p><span data-l="he">עצמאים, הכנסה לא קבועה, היסטוריית אשראי בעייתית. יודעים לאיזה בנק לפנות ואיך להציג.</span><span data-l="es">Independientes, ingresos variables, historial de crédito con problemas. Sabemos a qué banco ir y cómo presentarlo.</span><span data-l="en">Self-employed, irregular income, credit history issues. We know which bank to approach and how.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="system">
+  <div class="wrap sys">
+    <div>
+      <div class="eyebrow"><span data-l="he">השאלון</span><span data-l="es">El cuestionario</span><span data-l="en">The questionnaire</span></div>
+      <h2><span data-l="he">השאלון הכי יסודי שתעשו – והוא חינם</span><span data-l="es">El cuestionario más completo que vas a hacer, y es gratis</span><span data-l="en">The most thorough questionnaire you'll ever do – and it's free</span></h2>
+      <p class="sub" style="margin-bottom:14px"><span data-l="he">רוב היועצים מסתפקים בשיחת טלפון של עשר דקות. כאן המערכת עוברת על כל מה שמשפיע על המשכנתא שלכם – כולל דברים שהבנק לא ישאל, כמו כמה סיכון נוח לכם לקחת ומה מתוכנן בחיים שלכם בשנים הקרובות. ככה התמהיל נבנה עליכם, לא על ממוצע.</span><span data-l="es">La mayoría de los asesores se queda con una llamada de diez minutos. Acá el sistema repasa todo lo que influye en tu hipoteca, incluso lo que el banco no pregunta: cuánto riesgo te resulta cómodo y qué planes tienes para los próximos años. Así el mix se arma sobre ti, no sobre un promedio.</span><span data-l="en">Most advisors settle for a ten-minute phone call. Here the system covers everything that affects your mortgage – including what the bank won't ask, like how much risk you're comfortable with and what's coming up in your life. So the mix is built around you, not an average.</span></p>
+      <div class="chips"><span><span data-l="he">הכנסות ותלושים</span><span data-l="es">Ingresos y recibos</span><span data-l="en">Income and payslips</span></span><span><span data-l="he">הוצאות קבועות</span><span data-l="es">Gastos fijos</span><span data-l="en">Fixed expenses</span></span><span><span data-l="he">הלוואות קיימות</span><span data-l="es">Préstamos actuales</span><span data-l="en">Existing loans</span></span><span><span data-l="he">הון עצמי</span><span data-l="es">Capital propio</span><span data-l="en">Equity</span></span><span><span data-l="he">הנכס והעסקה</span><span data-l="es">La propiedad y la operación</span><span data-l="en">The property and deal</span></span><span><span data-l="he">משפחה ותוכניות</span><span data-l="es">Familia y planes</span><span data-l="en">Family and plans</span></span><span><span data-l="he">יציבות בעבודה</span><span data-l="es">Estabilidad laboral</span><span data-l="en">Job stability</span></span><span><span data-l="he">סבילות לסיכון</span><span data-l="es">Tolerancia al riesgo</span><span data-l="en">Risk tolerance</span></span><span><span data-l="he">רגישות לאינפלציה</span><span data-l="es">Sensibilidad a la inflación</span><span data-l="en">Inflation sensitivity</span></span><span><span data-l="he">פירעון מוקדם</span><span data-l="es">Pago anticipado</span><span data-l="en">Early repayment</span></span><span><span data-l="he">החזר חודשי נוח</span><span data-l="es">Cuota cómoda</span><span data-l="en">Comfortable payment</span></span><span><span data-l="he">זכאויות</span><span data-l="es">Beneficios del Estado</span><span data-l="en">Eligibility benefits</span></span></div>
+      <div class="stats">
+        <div><b>100+</b><span><span data-l="he">שאלות</span><span data-l="es">preguntas</span><span data-l="en">questions</span></span></div>
+        <div><b>12</b><span><span data-l="he">תחומים</span><span data-l="es">áreas</span><span data-l="en">areas</span></span></div>
+        <div><b>~45′</b><span><span data-l="he">בקצב שלכם</span><span data-l="es">a tu ritmo</span><span data-l="en">at your pace</span></span></div>
+      </div>
+      <p class="fine"><span data-l="he">אפשר לעצור ולהמשיך בכל רגע. יש תמיד אפשרות ״לא יודע/ת״, ובסוף מקום להוסיף כל מה שלא נשאל.</span><span data-l="es">Puedes pausar y seguir cuando quieras. Siempre hay opción “no sé”, y al final un espacio para agregar lo que no se preguntó.</span><span data-l="en">Pause and resume anytime. There's always a “not sure” option, and space at the end for anything we didn't ask.</span></p>
+    </div>
+    <div class="phone" aria-hidden="true"><div class="scr"><div class="hd">Spritzer Mashkanta<small><span data-l="he">עונה מיד · 24/7</span><span data-l="es">responde al instante · 24/7</span><span data-l="en">replies instantly · 24/7</span></small></div><div class="bd" id="pbd"><div class="bb out"><span data-l="he">שלום, אשמח לאבחון משכנתא</span><span data-l="es">Hola, quiero el diagnóstico</span><span data-l="en">Hi, I'd like the mortgage check</span></div><div class="bb in"><span data-l="he">שלום! 👋 מה אתם מתכננים?</span><span data-l="es">¡Hola! 👋 ¿Qué estás planeando?</span><span data-l="en">Hi! 👋 What are you planning?</span><div class="opts"><i><span data-l="he">קנייה</span><span data-l="es">Comprar</span><span data-l="en">Buy</span></i><i><span data-l="he">מחזור</span><span data-l="es">Refinanciar</span><span data-l="en">Refinance</span></i><i><span data-l="he">לכל מטרה</span><span data-l="es">Préstamo</span><span data-l="en">Equity loan</span></i></div></div><div class="bb out"><span data-l="he">קנייה</span><span data-l="es">Comprar</span><span data-l="en">Buy</span></div><div class="bb in"><span data-l="he">מצוין. צלמו בבקשה 3 תלושי שכר אחרונים 📄</span><span data-l="es">Perfecto. Envía foto de tus 3 últimos recibos 📄</span><span data-l="en">Great. Please snap your last 3 payslips 📄</span></div><div class="bb out"><span data-l="he">📎 תלוש_10.jpg</span><span data-l="es">📎 recibo_10.jpg</span><span data-l="en">📎 payslip_10.jpg</span></div><div class="bb in"><span data-l="he">קראתי: נטו 14,820 ₪, ותק 6 שנים. נכון? ✅</span><span data-l="es">Leí: neto 14.820 ₪, 6 años de antigüedad. ¿Correcto? ✅</span><span data-l="en">Read: net 14,820 ₪, 6 years' seniority. Correct? ✅</span><div class="opts"><i><span data-l="he">כן</span><span data-l="es">Sí</span><span data-l="en">Yes</span></i><i><span data-l="he">לתקן</span><span data-l="es">Corregir</span><span data-l="en">Fix</span></i></div></div><div class="bb in"><span data-l="he">אם הריבית תעלה ב-2.5%, עד כמה ההחזר יכול לעלות בלי שזה יפריע לכם?</span><span data-l="es">Si la tasa sube 2,5%, ¿cuánto puede subir la cuota sin que te complique?</span><span data-l="en">If rates rose 2.5%, how much could your payment rise before it hurts?</span></div></div></div></div>
+  </div>
+</section>
+
+<section class="alt" id="tech">
+  <div class="wrap">
+    <div class="eyebrow"><span data-l="he">הטכנולוגיה</span><span data-l="es">La tecnología</span><span data-l="en">The technology</span></div>
+    <h2><span data-l="he">ניסיון בנקאי + מערכת שעושה את העבודה הכבדה</span><span data-l="es">Experiencia bancaria + un sistema que hace el trabajo pesado</span><span data-l="en">Banking experience + a system that does the heavy lifting</span></h2>
+    <p class="sub"><span data-l="he">בניתי מערכת שאוספת, קוראת, מחשבת ובודקת – כדי שהזמן שלי ילך למה שבאמת חוסך לכם כסף: התמהיל והמשא ומתן מול הבנקים.</span><span data-l="es">Armé un sistema que recopila, lee, calcula y controla, para que mi tiempo vaya a lo que de verdad te ahorra plata: el mix y la negociación con los bancos.</span><span data-l="en">I built a system that collects, reads, calculates and checks – so my time goes into what actually saves you money: the mix and the negotiation with the banks.</span></p>
+    <div class="feat2">
+      <div class="card"><div class="ico">🧮</div><div><h3><span data-l="he">מנוע תמהיל</span><span data-l="es">Motor de mix</span><span data-l="en">Mix engine</span></h3><p><span data-l="he">המערכת בונה את התמהיל לפי עשרות פרמטרים מהשאלון ומהמסמכים, ובודקת אותו מול כללי בנק ישראל ומדרגות המימון שמזיזות את הריבית.</span><span data-l="es">El sistema arma el mix con decenas de parámetros del cuestionario y los documentos, y lo controla contra las reglas del Banco de Israel y los tramos de financiación que mueven la tasa.</span><span data-l="en">The system builds the mix from dozens of parameters in your questionnaire and documents, and checks it against Bank of Israel rules and the LTV tiers that move your rate.</span></p></div></div>
+      <div class="card"><div class="ico">🌪️</div><div><h3><span data-l="he">מבחני לחץ</span><span data-l="es">Pruebas de estrés</span><span data-l="en">Stress tests</span></h3><p><span data-l="he">כל תמהיל עובר תרחישי קיצון: ריבית עולה, ריבית יורדת, אינפלציה. קודם מנטרלים את הסיכונים, ורק אחר כך מוזילים.</span><span data-l="es">Cada mix pasa por escenarios extremos: suba de tasas, baja de tasas, inflación. Primero neutralizamos los riesgos y recién después bajamos el costo.</span><span data-l="en">Every mix is run through extreme scenarios – rates up, rates down, inflation. Risks get neutralised first; cost comes second.</span></p></div></div>
+      <div class="card"><div class="ico">📸</div><div><h3><span data-l="he">קריאת מסמכים אוטומטית</span><span data-l="es">Lectura automática de documentos</span><span data-l="en">Automatic document reading</span></h3><p><span data-l="he">מצלמים תלוש או דף חשבון בוואטסאפ, והמערכת שולפת את הנתונים לבד. אתם רק מאשרים.</span><span data-l="es">Mandas foto del recibo o del extracto por WhatsApp y el sistema saca los datos solo. Tú solo confirmas.</span><span data-l="en">Snap a payslip or bank statement on WhatsApp and the system extracts the figures. You just confirm.</span></p></div></div>
+      <div class="card"><div class="ico">⚡</div><div><h3><span data-l="he">מהירות</span><span data-l="es">Velocidad</span><span data-l="en">Speed</span></h3><p><span data-l="he">ניתוח פרופיל ותמהיל מיד בסיום השאלון, ותיק מסודר לבנקים תוך ימים ספורים – לא שבועות.</span><span data-l="es">Análisis de perfil y mix apenas terminas el cuestionario, y el expediente listo para los bancos en pocos días, no semanas.</span><span data-l="en">Profile analysis and mix the moment you finish, and a bank-ready file within days – not weeks.</span></p></div></div>
+      <div class="card"><div class="ico">🏦</div><div><h3><span data-l="he">הגשה לכל הבנקים במקביל</span><span data-l="es">Presentación a todos los bancos a la vez</span><span data-l="en">Every bank, in parallel</span></h3><p><span data-l="he">טפסי הבנקים ממולאים מראש עם הנתונים שלכם. אתם רק חותמים, ואני מגיש לכולם באותו יום.</span><span data-l="es">Los formularios de los bancos van completos con tus datos. Tú solo firmas, y yo presento a todos el mismo día.</span><span data-l="en">Bank forms come pre-filled with your details. You just sign, and I submit to all of them the same day.</span></p></div></div>
+      <div class="card"><div class="ico">🤝</div><div><h3><span data-l="he">משא ומתן</span><span data-l="es">Negociación</span><span data-l="en">Negotiation</span></h3><p><span data-l="he">משתמשים בהצעה של בנק אחד כדי ללחוץ על השני – סבב אחרי סבב, עד שמגיעים לריבית הכי טובה שאפשר.</span><span data-l="es">Usamos la oferta de un banco para presionar al otro, ronda tras ronda, hasta llegar a la mejor tasa posible.</span><span data-l="en">We use one bank's offer to push the next – round after round – until we reach the best rate possible.</span></p></div></div>
+    </div>
+    <div class="scen"><div><b><span data-l="he">בסיס</span><span data-l="es">Base</span><span data-l="en">Base</span></b><span data-l="he">הריבית של היום</span><span data-l="es">Tasas de hoy</span><span data-l="en">Today's rates</span></div><div><b><span data-l="he">פריים −1%</span><span data-l="es">Prime −1%</span><span data-l="en">Prime −1%</span></b><span data-l="he">ריבית יורדת</span><span data-l="es">Bajan las tasas</span><span data-l="en">Rates fall</span></div><div><b><span data-l="he">פריים +1.5%</span><span data-l="es">Prime +1,5%</span><span data-l="en">Prime +1.5%</span></b><span data-l="he">עלייה סבירה</span><span data-l="es">Suba razonable</span><span data-l="en">Reasonable rise</span></div><div><b><span data-l="he">פריים +2.5%</span><span data-l="es">Prime +2,5%</span><span data-l="en">Prime +2.5%</span></b><span data-l="he">תרחיש קיצון</span><span data-l="es">Escenario extremo</span><span data-l="en">Extreme case</span></div><div><b><span data-l="he">אינפלציה</span><span data-l="es">Inflación</span><span data-l="en">Inflation</span></b><span data-l="he">הצמדה למדד</span><span data-l="es">Indexación</span><span data-l="en">Index linkage</span></div></div>
+  </div>
+</section>
+
+<section id="how">
   <div class="wrap">
     <div class="eyebrow"><span data-l="he">איך זה עובד</span><span data-l="es">Cómo funciona</span><span data-l="en">How it works</span></div>
     <h2><span data-l="he">ארבעה שלבים, בלי לצאת מהבית</span><span data-l="es">Cuatro pasos, sin salir de tu casa</span><span data-l="en">Four steps, without leaving home</span></h2>
@@ -192,11 +327,11 @@ footer a{color:var(--navy2)}
   </div>
 </section>
 
-<section id="prices">
+<section class="alt" id="prices">
   <div class="wrap">
     <div class="eyebrow"><span data-l="he">מחירים</span><span data-l="es">Precios</span><span data-l="en">Pricing</span></div>
     <h2><span data-l="he">מחיר שקוף, מראש, בלי הפתעות</span><span data-l="es">Precio claro, de antemano, sin sorpresas</span><span data-l="en">Clear pricing, up front, no surprises</span></h2>
-    <p class="sub"><span data-l="he">רוב היועצים לא מפרסמים מחיר. אני כן. המחיר סופי – בלי מע״מ (עוסק פטור).</span><span data-l="es">La mayoría de los asesores no publica precios. Yo sí. El precio es final – sin IVA (עוסק פטור).</span><span data-l="en">Most advisors don't publish prices. I do. Prices are final – no VAT added.</span></p>
+    <p class="sub"><span data-l="he">רוב היועצים לא מפרסמים מחיר. אני כן. ל-10 הלקוחות הראשונים – 2,999 ₪ לכל ליווי מלא. המחיר סופי – בלי מע״מ (עוסק פטור).</span><span data-l="es">La mayoría de los asesores no publica precios. Yo sí. Para los primeros 10 clientes, 2.999 ₪ por cualquier acompañamiento completo. El precio es final – sin IVA (עוסק פטור).</span><span data-l="en">Most advisors don't publish prices. I do. First 10 clients pay 2,999 ₪ for any full service. Prices are final – no VAT added.</span></p>
     <div class="prices">
       <div class="price">
         <h3><span data-l="he">אבחון ותמהיל</span><span data-l="es">Diagnóstico y mix</span><span data-l="en">Analysis and mix</span></h3>
@@ -211,9 +346,9 @@ footer a{color:var(--navy2)}
         <a class="btn btn-wa wa" href="https://wa.me/972552848060"><span data-l="he">להתחיל עכשיו</span><span data-l="es">Empezar ahora</span><span data-l="en">Start now</span></a>
       </div>
       <div class="price feat">
-        <div class="badge"><span data-l="he">הכי מבוקש</span><span data-l="es">El más pedido</span><span data-l="en">Most popular</span></div>
+        <div class="badge"><span data-l="he">מבצע השקה · 10 הלקוחות הראשונים</span><span data-l="es">Promo de lanzamiento · primeros 10 clientes</span><span data-l="en">Launch offer · first 10 clients</span></div>
         <h3><span data-l="he">משכנתא חדשה – ליווי מלא</span><span data-l="es">Hipoteca nueva – acompañamiento completo</span><span data-l="en">New mortgage – full service</span></h3>
-        <div class="amt">4,990 <small>₪</small></div>
+        <div class="amt">2,999 <small>₪</small><s>4,990</s></div>
         <div class="mkt"><span data-l="he">מקובל בשוק: <s>כ-7,000 ₪ + מע״מ</s></span><span data-l="es">En el mercado: <s>~7.000 ₪ + IVA</s></span><span data-l="en">Market rate: <s>~7,000 ₪ + VAT</s></span></div>
         <ul>
           <li><span data-l="he">יד שנייה, קבלן, דירה בהנחה, בנייה עצמית</span><span data-l="es">Segunda mano, constructora, דירה בהנחה, construcción propia</span><span data-l="en">Resale, new build, דירה בהנחה, self-build</span></li>
@@ -225,8 +360,8 @@ footer a{color:var(--navy2)}
       </div>
       <div class="price">
         <h3><span data-l="he">מחזור משכנתא / הלוואה לכל מטרה</span><span data-l="es">Refinanciación / préstamo sobre tu propiedad</span><span data-l="en">Refinance / home-equity loan</span></h3>
-        <div class="amt">3,490 <small>₪</small></div>
-        <div class="mkt"><span data-l="he">עם התחייבות לחיסכון</span><span data-l="es">Con garantía de ahorro</span><span data-l="en">With a savings guarantee</span></div>
+        <div class="amt">2,999 <small>₪</small><s>3,490</s></div>
+        <div class="mkt"><span data-l="he">מבצע השקה · עם התחייבות לחיסכון</span><span data-l="es">Promo de lanzamiento · con garantía de ahorro</span><span data-l="en">Launch offer · with a savings guarantee</span></div>
         <ul>
           <li><span data-l="he">חישוב עמלות פירעון וכדאיות</span><span data-l="es">Cálculo de penalidades y conveniencia</span><span data-l="en">Prepayment fees and break-even</span></li>
           <li><span data-l="he">תמהיל חדש והגשה לכל הבנקים</span><span data-l="es">Mix nuevo y presentación a todos los bancos</span><span data-l="en">New mix, submitted to every bank</span></li>
@@ -239,11 +374,11 @@ footer a{color:var(--navy2)}
       <div><b>+2,000 ₪</b> · <span data-l="he">תיק מורכב: עצמאים, הכנסות מחו״ל, היסטוריית אשראי בעייתית, משכנתא הפוכה</span><span data-l="es">Caso complejo: independientes, ingresos del exterior, historial bancario dañado, hipoteca inversa</span><span data-l="en">Complex file: self-employed, foreign income, credit issues, reverse mortgage</span></div>
       <div><b>+1,000 ₪</b> · <span data-l="he">פגישה פרונטלית</span><span data-l="es">Reunión presencial</span><span data-l="en">In-person meeting</span></div>
     </div>
-    <p class="fine"><span data-l="he">תשלום: 30% בפתיחת התיק, 70% בחתימה מול הבנק. ״מקובל בשוק״ – לפי פרסומים בתקשורת הכלכלית ב-2025–2026.</span><span data-l="es">Pago: 30% al empezar y 70% cuando firmas con el banco. "En el mercado": según publicaciones de la prensa económica israelí 2025–2026.</span><span data-l="en">Payment: 30% at start, 70% when you sign with the bank. "Market rate" per Israeli financial press, 2025–2026.</span></p>
+    <p class="fine"><span data-l="he">אחרי 10 הלקוחות הראשונים חוזרים למחירים הרגילים (4,990 ₪ / 3,490 ₪). תשלום: 30% בפתיחת התיק, 70% בחתימה מול הבנק. ״מקובל בשוק״ – לפי פרסומים בתקשורת הכלכלית ב-2025–2026.</span><span data-l="es">Después de los primeros 10 clientes vuelven los precios normales (4.990 ₪ / 3.490 ₪). Pago: 30% al empezar y 70% cuando firmas con el banco. "En el mercado": según publicaciones de la prensa económica israelí 2025–2026.</span><span data-l="en">After the first 10 clients, regular prices apply (4,990 ₪ / 3,490 ₪). Payment: 30% at start, 70% when you sign with the bank. "Market rate" per Israeli financial press, 2025–2026.</span></p>
   </div>
 </section>
 
-<section class="alt" id="about">
+<section id="about">
   <div class="wrap about">
     <div class="avatar">YS</div>
     <div>
@@ -267,7 +402,7 @@ footer a{color:var(--navy2)}
   </div>
 </section>
 
-<section id="faq">
+<section class="alt" id="faq">
   <div class="wrap">
     <div class="eyebrow"><span data-l="he">שאלות נפוצות</span><span data-l="es">Preguntas frecuentes</span><span data-l="en">FAQ</span></div>
     <h2><span data-l="he">מה ששואלים אותי הכי הרבה</span><span data-l="es">Lo que más me preguntan</span><span data-l="en">What people ask most</span></h2>
@@ -299,9 +434,93 @@ footer a{color:var(--navy2)}
 
 <a class="float wa" href="https://wa.me/972552848060" aria-label="WhatsApp"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.8-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2.1 1.1 1 2.1 1.3 2.4 1.4.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.2 1.5z"/></svg></a>
 
+<button class="chatbtn" id="chatbtn" type="button"><span class="dot"></span><span data-l="he">שאלה? כתבו לי</span><span data-l="es">¿Una pregunta? Escríbeme</span><span data-l="en">Questions? Ask me</span></button>
+<div class="chat" id="chat" role="dialog" aria-label="Chat">
+  <div class="ch"><div><b>Spritzer Mashkanta</b><small><span data-l="he">עונה מיד</span><span data-l="es">Responde al instante</span><span data-l="en">Replies instantly</span></small></div><button type="button" id="chatx" aria-label="Close">×</button></div>
+  <div class="cb" id="cb"></div>
+  <form id="cf"><input id="ci" autocomplete="off"><button type="submit">➤</button></form>
+</div>
+
+<script>
+(function(){
+var WA="https://wa.me/972552848060?text=";
+var T={
+ hi:{he:"שלום! 👋 אני העוזר של יהושע. אפשר לשאול אותי על מחירים, סוגי משכנתאות, התהליך או מסמכים. ומתי שתרצו – ממשיכים בוואטסאפ לאבחון החינמי.",es:"¡Hola! 👋 Soy el asistente de Yeoshua. Pregúntame por precios, tipos de hipoteca, el proceso o documentos. Cuando quieras, seguimos por WhatsApp con el diagnóstico gratis.",en:"Hi! 👋 I'm Yeoshua's assistant. Ask me about prices, mortgage types, the process or documents. Whenever you're ready, we continue on WhatsApp with the free check."},
+ ph:{he:"כתבו שאלה…",es:"Escribe tu pregunta…",en:"Type your question…"},
+ wa:{he:"להמשיך בוואטסאפ",es:"Seguir por WhatsApp",en:"Continue on WhatsApp"},
+ wamsg:{he:"שלום, הגעתי מהאתר ואשמח לאבחון משכנתא חינם",es:"Hola, vengo de la web y quiero el diagnóstico hipotecario gratis",en:"Hi, I came from the website and I'd like the free mortgage check"},
+ fb:{he:"שאלה טובה. את זה עדיף לבדוק על המקרה שלכם – שלחו הודעה בוואטסאפ והשאלון כבר יתחיל לאסוף את הנתונים, ויהושע יענה אישית.",es:"Buena pregunta. Conviene verlo sobre tu caso: escríbenos por WhatsApp, el cuestionario empieza a reunir tus datos y Yeoshua te responde personalmente.",en:"Good question. It's best answered on your actual case – message us on WhatsApp, the questionnaire starts collecting your details and Yeoshua will reply personally."}
+};
+var K=[
+ {id:"price",k:["מחיר","כמה זה","עלות","שכר טרחה","תשלום","מבצע","precio","cuesta","cuánto","cuanto","costo","honorario","cobr","promo","price","cost","fee","how much","pay"],
+  q:{he:"כמה זה עולה?",es:"¿Cuánto cuesta?",en:"How much is it?"},
+  a:{he:"🎉 מבצע השקה: ל-10 הלקוחות הראשונים – 2,999 ₪ לליווי מלא (במקום 4,990 ₪ למשכנתא חדשה או 3,490 ₪ למחזור).\n\nהאבחון והתמהיל התיאורטי – חינם, בלי התחייבות.\nבלי מע״מ. 30% בפתיחה ו-70% בחתימה. אם אין אישור – מחזיר 70%.",es:"🎉 Promo de lanzamiento: para los primeros 10 clientes, 2.999 ₪ por el acompañamiento completo (en lugar de 4.990 ₪ la hipoteca nueva o 3.490 ₪ la refinanciación).\n\nEl diagnóstico y el mix teórico son gratis y sin compromiso.\nSin IVA. 30% al empezar y 70% en la firma. Si no hay aprobación, te devuelvo el 70%.",en:"🎉 Launch offer: the first 10 clients get full service for 2,999 ₪ (instead of 4,990 ₪ for a new mortgage or 3,490 ₪ for a refinance).\n\nThe analysis and theoretical mix are free, no commitment.\nNo VAT. 30% at start, 70% at signing. No approval – 70% refunded."}},
+ {id:"how",k:["איך","תהליך","עובד","שלב","cómo","como funciona","proceso","paso","how","process","work","step"],
+  q:{he:"איך זה עובד?",es:"¿Cómo funciona?",en:"How does it work?"},
+  a:{he:"1. שאלון מקצועי בוואטסאפ, בקצב שלכם (~45 דק׳).\n2. מצלמים מסמכים – המערכת קוראת אותם לבד.\n3. מקבלים ניתוח פרופיל ותמהיל תיאורטי – חינם.\n4. שיחה איתי, ואז אני מגיש לכל הבנקים, מתמקח ומלווה עד החתימה.",es:"1. Cuestionario profesional por WhatsApp, a tu ritmo (~45 min).\n2. Mandas foto de los documentos y el sistema los lee solo.\n3. Recibes el análisis de tu perfil y el mix teórico, gratis.\n4. Hablamos, y después presento a todos los bancos, negocio y te acompaño hasta la firma.",en:"1. A professional WhatsApp questionnaire at your pace (~45 min).\n2. Snap your documents – the system reads them.\n3. Get your profile analysis and theoretical mix – free.\n4. We talk, then I submit to every bank, negotiate and see you through to signing."}},
+ {id:"types",k:["סוג","סוגי","מסלול","דירה ראשונה","השקעה","קבלן","tipo","primera","inversión","inversion","constructora","pozo","type","first home","investment","new build","kind"],
+  q:{he:"אילו סוגי משכנתא?",es:"¿Qué tipos de hipoteca?",en:"Which mortgage types?"},
+  a:{he:"כולם: דירה ראשונה (עד 75%), חלופית (70%), להשקעה (50%), מקבלן, דירה בהנחה, בנייה עצמית, מחזור, הלוואה לכל מטרה, גישור, משכנתא הפוכה, עולים ותושבי חוץ, עצמאים ותיקים מורכבים.",es:"Todos: primera vivienda (hasta 75%), de reemplazo (70%), de inversión (50%), de constructora, דירה בהנחה, construcción propia, refinanciación, préstamo sobre tu propiedad, préstamo puente, hipoteca inversa, olim y residentes en el exterior, independientes y casos complejos.",en:"All of them: first home (up to 75%), replacement (70%), investment (50%), new build, discounted housing, self-build, refinance, home-equity, bridge loans, reverse mortgages, olim and foreign residents, self-employed and complex cases."}},
+ {id:"refi",k:["מחזור","למחזר","refinanc","refi","remortgage"],
+  q:{he:"כדאי לי למחזר?",es:"¿Me conviene refinanciar?",en:"Should I refinance?"},
+  a:{he:"תלוי בעמלות הפירעון מול החיסכון. בשאלון אני מחשב את שניהם. והתחייבות: אם החיסכון הכולל לא עולה פי 10 על שכר הטרחה – לא משלמים.",es:"Depende de las penalidades de cancelación frente al ahorro. En el cuestionario calculo las dos cosas. Y hay garantía: si el ahorro total no supera 10 veces mis honorarios, no pagas.",en:"It depends on prepayment fees versus savings – the questionnaire calculates both. And there's a guarantee: if total savings aren't at least 10× my fee, you don't pay."}},
+ {id:"docs",k:["מסמך","תלוש","דפי חשבון","documento","papeles","recibo","document","payslip","statement","paper"],
+  q:{he:"אילו מסמכים צריך?",es:"¿Qué documentos necesito?",en:"Which documents?"},
+  a:{he:"בדרך כלל: ת״ז וספח, 3 תלושים (או שומות לעצמאים), דפי חשבון ל-3 חודשים ואישור הון עצמי. הבוט בוואטסאפ אומר בדיוק מה חסר לפי המקרה שלכם, ופשוט מצלמים.",es:"En general: ת\"ז con ספח, 3 recibos de sueldo (o שומות si eres independiente), 3 meses de extractos y comprobante de ahorros. El bot de WhatsApp te dice exactamente qué falta en tu caso, y solo sacas fotos.",en:"Usually: ID with appendix, 3 payslips (or tax assessments if self-employed), 3 months of statements and proof of savings. The WhatsApp bot tells you exactly what's missing for your case – you just take photos."}},
+ {id:"free",k:["חינם","אבחון","בחינם","gratis","diagnóstico","diagnostico","free","check"],
+  q:{he:"מה מקבלים בחינם?",es:"¿Qué recibo gratis?",en:"What's free?"},
+  a:{he:"ניתוח של הפרופיל שלכם, הנתונים שאספנו, הסכום המקסימלי והתמהיל התיאורטי האידיאלי. בלי תשלום ובלי התחייבות.",es:"El análisis de tu perfil, los datos que reunimos, el monto máximo y el mix teórico ideal. Sin pagar y sin compromiso.",en:"An analysis of your profile, the data collected, your maximum loan and the ideal theoretical mix. No payment, no commitment."}},
+ {id:"time",k:["כמה זמן","זמן","מהר","מתי","tiempo","tarda","rápido","rapido","cuándo","how long","fast","time","when"],
+  q:{he:"כמה זמן זה לוקח?",es:"¿Cuánto tarda?",en:"How long does it take?"},
+  a:{he:"השאלון כ-45 דקות. הניתוח מגיע מיד בסיום. עם מסמכים מלאים, אישור עקרוני בדרך כלל תוך כמה ימי עבודה, וכל ההלוואה תוך 3–6 שבועות.",es:"El cuestionario, unos 45 minutos. El análisis llega apenas terminas. Con los documentos completos, la aprobación de principio suele salir en pocos días hábiles, y todo el préstamo en 3 a 6 semanas.",en:"About 45 minutes for the questionnaire; the analysis arrives as soon as you finish. With complete documents, approval in principle usually takes a few business days, and the whole loan 3–6 weeks."}},
+ {id:"banks",k:["בנק","banco","bank"],
+  q:{he:"עם אילו בנקים?",es:"¿Con qué bancos?",en:"Which banks?"},
+  a:{he:"אני רשום כיועץ חיצוני בהפועלים, מזרחי טפחות, דיסקונט, הבינלאומי, מרכנתיל ובנק ירושלים, ומגיש לכולם במקביל כדי שיתחרו עליכם. אני לא מקבל עמלות מהבנקים.",es:"Estoy registrado como asesor externo en Hapoalim, Mizrahi Tefahot, Discount, Beinleumi, Mercantil y Bank Jerusalem, y presento a todos a la vez para que compitan por ti. No cobro comisiones de los bancos.",en:"I'm a registered external advisor at Hapoalim, Mizrahi Tefahot, Discount, Beinleumi, Mercantile and Bank Jerusalem, and submit to all at once so they compete. I take no commissions from banks."}},
+ {id:"max",k:["מקסימום","כמה אפשר","כמה אקבל","כמה משכנתא","máximo","maximo","me prestan","cuánto puedo","maximum","borrow","how much can"],
+  q:{he:"כמה משכנתא אפשר לקבל?",es:"¿Cuánto me prestan?",en:"How much can I borrow?"},
+  a:{he:"זה תלוי בשני דברים: אחוז המימון (75% לדירה ראשונה, 70% לחלופית, 50% להשקעה) ויחס ההחזר מההכנסה. השאלון מחשב את המקסימום המדויק לפי התלושים שלכם.",es:"Depende de dos cosas: el porcentaje de financiación (75% primera vivienda, 70% reemplazo, 50% inversión) y la relación cuota-ingreso. El cuestionario calcula tu máximo exacto con tus recibos.",en:"Two things decide it: loan-to-value (75% first home, 70% replacement, 50% investment) and payment-to-income. The questionnaire calculates your exact maximum from your payslips."}},
+ {id:"olim",k:["עולים","עולה חדש","חו״ל","חו\"ל","olim","aliá","alia","extranjero","exterior","foreign","abroad","oleh"],
+  q:{he:"עולים / הכנסות מחו״ל?",es:"¿Olim / ingresos del exterior?",en:"Olim / foreign income?"},
+  a:{he:"כן, זה בדיוק התחום שלי – גם אני עולה. עובדים עם הכנסות ומסמכים מחו״ל, בעברית, ספרדית או אנגלית. לתושבי חוץ – עד 50% מימון.",es:"Sí, es justo mi especialidad: yo también hice aliá. Trabajamos con ingresos y papeles del exterior, en hebreo, español o inglés. Para residentes en el exterior, hasta 50% de financiación.",en:"Yes – that's my specialty, I'm an oleh too. We work with foreign income and paperwork in Hebrew, Spanish or English. Foreign residents: up to 50% LTV."}},
+ {id:"meet",k:["פגישה","להגיע","משרד","פרונטלי","reunión","reunion","presencial","oficina","meeting","in person","office"],
+  q:{he:"צריך להגיע לפגישה?",es:"¿Tengo que ir a una reunión?",en:"Do I need to meet in person?"},
+  a:{he:"לא. הכל בוואטסאפ ובטלפון, מכל הארץ. לבנק מגיעים רק לחתימה. אם בכל זאת רוצים פגישה פרונטלית – אפשר, בתוספת 1,000 ₪.",es:"No. Todo es por WhatsApp y teléfono, desde cualquier parte del país. Al banco vas solo a firmar. Si igual prefieres una reunión presencial, se puede, con un adicional de 1.000 ₪.",en:"No. Everything is via WhatsApp and phone, anywhere in Israel. You only go to the bank to sign. If you'd still like to meet in person, it's +1,000 ₪."}},
+ {id:"human",k:["יהושע","לדבר","נציג","טלפון","hablar","persona","llamar","teléfono","talk","human","call","phone","person"],
+  q:{he:"לדבר עם יהושע",es:"Hablar con Yeoshua",en:"Talk to Yeoshua"},
+  a:{he:"בשמחה. שלחו הודעה בוואטסאפ – תתחילו את השאלון בינתיים, ויהושע חוזר אליכם אישית.",es:"Con gusto. Escribe por WhatsApp: mientras tanto empiezas el cuestionario y Yeoshua te contacta personalmente.",en:"Sure. Message us on WhatsApp – start the questionnaire meanwhile and Yeoshua will get back to you personally."}}
+];
+var START=["price","how","types","free","refi"];
+var cb=document.getElementById("cb"),chat=document.getElementById("chat"),btn=document.getElementById("chatbtn"),ci=document.getElementById("ci");
+function lg(){return document.documentElement.getAttribute("data-lang")||"he"}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function scroll(){cb.scrollTop=cb.scrollHeight}
+function waLink(){var a=el("a",null,T.wa[lg()]);a.href=WA+encodeURIComponent(T.wamsg[lg()]);a.target="_blank";a.rel="noopener";return a}
+function chips(ids){var w=el("div","cq");ids.forEach(function(id){var e=K.filter(function(k){return k.id===id})[0];var b=el("button",null,e.q[lg()]);b.type="button";b.onclick=function(){ask(e.q[lg()],e)};w.appendChild(b)});w.appendChild(waLink());cb.appendChild(w);scroll()}
+function bot(t,next){setTimeout(function(){cb.appendChild(el("div","cm b",t));chips(next);},350)}
+function match(q){var s=q.toLowerCase(),best=null,bs=0;K.forEach(function(e){var n=0;e.k.forEach(function(w){if(s.indexOf(w.toLowerCase())>-1)n+=w.length});if(n>bs){bs=n;best=e}});return best}
+function ask(q,e){
+  cb.querySelectorAll(".cq").forEach(function(x){x.remove()});
+  cb.appendChild(el("div","cm u",q));scroll();
+  if(/[֐-׿]/.test(q)&&lg()!=="he"&&window.setLang)window.setLang("he");
+  e=e||match(q);
+  var rest=START.concat(["docs","time","banks","human"]).filter(function(i){return !e||i!==e.id}).slice(0,4);
+  bot(e?e.a[lg()]:T.fb[lg()],rest);
+}
+function open(){chat.classList.add("open");btn.style.display="none";if(!cb.children.length){cb.appendChild(el("div","cm b",T.hi[lg()]));chips(START)}ci.placeholder=T.ph[lg()];setTimeout(function(){ci.focus()},50)}
+btn.onclick=open;
+document.getElementById("chatx").onclick=function(){chat.classList.remove("open");btn.style.display=""};
+document.getElementById("cf").onsubmit=function(ev){ev.preventDefault();var v=ci.value.trim();if(!v)return;ci.value="";ask(v)};
+// animate phone mockup
+var pb=document.querySelectorAll("#pbd .bb");
+function play(){pb.forEach(function(b,i){setTimeout(function(){b.classList.add("on")},400+i*900)})}
+if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){play();io.disconnect()}},{threshold:.3});var ph=document.getElementById("pbd");if(ph)io.observe(ph)}else play();
+})();
+</script>
+
 <script>
 (function(){
   var MSG={he:"שלום, אשמח לאבחון משכנתא חינם",es:"Hola, quiero el diagnóstico hipotecario gratis",en:"Hi, I'd like the free mortgage check"};
+  window.setLang=setLang;
   function setLang(l){
     var h=document.documentElement;
     h.setAttribute("data-lang",l);h.lang=l;h.dir=(l==="he")?"rtl":"ltr";
