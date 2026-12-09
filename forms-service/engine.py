@@ -496,6 +496,21 @@ def profile(state):
     mix = calc.build_mix(amt, years, Tsc, Fsc, income=income, comfortable=num(A(a, "pay_comf")),
                          max_abs=num(A(a, "pay_max")), horizon=A(a, "horizon") or "", intolerant=intol,
                          foreign_income_share=0.6 if s["_any"]("currency", "other") else 0, params=p)
+    opt = {}
+    try:
+        opt = calc.optimize_mix(amt, years, mix, income=income, comfortable=num(A(a, "pay_comf")),
+                                max_abs=num(A(a, "pay_max")), intolerant=intol, flexible=calc.band(Fsc) == "alta", params=p)
+    except Exception as e:  # el optimizador nunca debe frenar el cuestionario
+        opt = {"error": str(e)}
+    if opt.get("found") and opt.get("saving", 0) > 0:
+        mix["rule_mix"] = mix["mix"]
+        mix.update({"mix": opt["mix"], "payment": opt["payment"], "stress_expected": opt["stress_expected"],
+                    "stress_hard": opt["stress_hard"]})
+        mix["notes"].append(f"optimizador: {opt['evaluated']:,} evaluaciones ({opt['mixes']:,} mixes × {opt['terms']} plazos × "
+                            f"{opt['scenarios']} escenarios); ahorro esperado ~{opt['saving']:,} ₪ vs mix de reglas, sin más riesgo")
+    if opt.get("shorter"):
+        sh = opt["shorter"]
+        mix["notes"].append(f"alternativa: {sh['years']} años con cuota ~{sh['payment']:,} ₪ ahorra ~{sh['saving_vs_best']:,} ₪ más en intereses")
     hint = calc.ltv_threshold_hint(amt, li["base"], years) if li["base"] else None
     if hint:
         mix["notes"].append(f"LTV {hint['ltv']:.1%}: con {int(hint['extra_equity']):,} más de capital baja al {int(hint['threshold']*100)}% "
@@ -505,7 +520,7 @@ def profile(state):
     return {"loan": round(amt), "years": years, "income": round(income), "cushion_months": round(cushion, 1),
             "T": Tsc, "T_band": calc.band(Tsc), "T_parts": T_parts, "F_parts": F_parts, "surplus_ratio": round(surplus, 3), "I_intolerant": intol, "F": Fsc, "F_band": calc.band(Fsc),
             "max": tm, **mix, "rates_month": calc.PARAMS["rates_month"],
-            "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint}
+            "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint, "opt": opt}
 
 
 # ------------------------------------------------------------------ parseo
@@ -1036,12 +1051,18 @@ def client_summary(state, prof):
     if mix:
         names = {"klatz": L("Tasa fija sin indexar (קל\"צ)", "קבועה לא צמודה (קל\"צ)", "Fixed, unindexed (קל\"צ)"),
                  "prime": L("פריים", "פריים", "Prime (פריים)"),
-                 "var5": L("Variable cada 5 años sin indexar", "משתנה כל 5 לא צמודה", "Variable every 5 years, unindexed")}
+                 "var5": L("Variable cada 5 años sin indexar", "משתנה כל 5 לא צמודה", "Variable every 5 years, unindexed"),
+                 "katz": L("Tasa fija indexada (ק\"צ)", "קבועה צמודה (ק\"צ)", "Fixed, CPI-indexed (ק\"צ)")}
         lines.append("")
         lines.append(L("*Tu mix teórico ideal*", "*התמהיל התיאורטי האידיאלי שלך*", "*Your theoretical ideal mix*"))
-        for k in ("klatz", "prime", "var5"):
+        for k in ("klatz", "katz", "prime", "var5"):
             if mix.get(k):
                 lines.append(f"• {round(mix[k] * 100)}% {names[k]}")
+        ev = (prof.get("opt") or {}).get("evaluated")
+        if ev:
+            lines.append(L("Para llegar a este mix el sistema analizó {n} combinaciones de tramos, plazos y escenarios.",
+                           "כדי להגיע לתמהיל הזה המערכת ניתחה {n} צירופים של מסלולים, תקופות ותרחישים.",
+                           "To reach this mix the system analysed {n} combinations of tracks, terms and scenarios.").format(n=fmt(ev)))
         if prof.get("payment"):
             lines.append(L("Cuota inicial estimada", "החזר התחלתי משוער", "Estimated starting payment") + f": ~{fmt(prof['payment'])} ₪")
     h = prof.get("ltv_hint")
