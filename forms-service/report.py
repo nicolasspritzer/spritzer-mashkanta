@@ -197,6 +197,8 @@ def build(state: dict, phone: str) -> bytes:
         ("Tope por ingreso", f"{money(mx.get('by_income'))} (cuota máx {money(mx.get('max_payment'))} = 40% del ingreso − otras cuotas)"),
         ("Tope final", f"{money(mx.get('max'))} – limita {mx.get('limited_by', '')}"),
         ("Plazo usado", f"{years} años (máx por edad {mx.get('years')})"),
+        ("LTV real (sobre min precio/tasación)", f"{pct(p.get('ltv_actual'))} de {money(p.get('ltv_base'))} → ajuste de tasa {p.get('ltv_rate_adj', 0):+.2f}% (tramos ≤45 −0,10 · 45-60 0 · >60 +0,20)"),
+        ("Umbral cercano", (lambda h: f"con {money(h['extra_equity'])} más de capital baja al {int(h['threshold']*100)}% · ahorro ~{money(h['saving_total'])}" if h else "—")(p.get("ltv_hint"))),
     ]))
     if mx.get("equity_needed") is not None:
         el.append(Spacer(1, 4))
@@ -253,14 +255,14 @@ def build(state: dict, phone: str) -> bytes:
 
     # Mix
     el.append(P("4. Mix teórico y cuotas", "h2"))
-    rt = calc.rates()
     names = {"klatz": "Fija sin indexar (Kalatz)", "prime": "Prime", "var5": "Variable cada 5 sin indexar"}
+    rt = calc.rates(calc.params_for_ltv(p.get("ltv_actual") or 0.5))
     mrows = [["Tramo", "%", "Monto", "Tasa ref.", "Cuota"]]
     for k in ("klatz", "prime", "var5"):
         if mix.get(k):
             m = loan * mix[k]
             mrows.append([names[k], pct(mix[k]), money(m), f"{rt[k]:.2f}%", money(calc.pmt(m, rt[k], years))])
-    mrows.append(["Total", "100%", money(loan), f"{calc.mix_rate(mix):.2f}%" if mix else "—", money(p.get("payment"))])
+    mrows.append(["Total", "100%", money(loan), f"{sum(mix[k] * rt[k] for k in mix):.2f}%" if mix else "—", money(p.get("payment"))])
     el.append(table(mrows, [55 * mm, 18 * mm, 35 * mm, 25 * mm, W - 133 * mm]))
     if loan:
         n = calc.numbers_p10_2(loan, years)
