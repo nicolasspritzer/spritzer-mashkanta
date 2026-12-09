@@ -437,3 +437,113 @@ def build_mix(amount, years, T, F, *, income, comfortable, max_abs, horizon, int
     mix = {k: round(v, 4) for k, v in mix.items()}
     return {"mix": mix, "short_fixed": short_fixed, "stress_expected": round(se), "stress_hard": round(sh),
             "payment": round(mix_payment(amount, mix, years, p)), "notes": notes, "flags": flags}
+
+
+# ---------------------------------------------------------------- optimizador (búsqueda exhaustiva)
+OPT_STEP = 0.05
+OPT_TRACKS = ("klatz", "prime", "var5", "katz")
+OPT_SCEN = {                 # (prime_shift, anchor_shift, inflación anual % para tramos indexados)
+    "base": (0.0, 0.0, None),
+    "baja": (-1.0, -1.0, None),
+    "suba": (+1.5, +1.5, 4.0),
+    "extremo": (+2.5, +2.5, 5.0),
+    "inflacion": (0.0, 0.0, 4.0),
+}
+
+
+def _grid(tracks, step=OPT_STEP):
+    n = round(1 / step)
+    def rec(i, left):
+        if i == len(tracks) - 1:
+            yield (left,)
+            return
+        for k in range(left + 1):
+            for rest in rec(i + 1, left - k):
+                yield (k,) + rest
+    for combo in rec(0, n):
+        yield {t: c * step for t, c in zip(tracks, combo) if c}
+
+
+def _pay(amount, mix, years, p, ps=0.0, an=0.0, infl=None):
+    """Cuota en régimen; los tramos indexados (katz) se llevan a la cuota del año 5 con la inflación dada."""
+    base = mix_payment(amount, {k: v for k, v in mix.items() if k != "katz"}, years, p, ps, an)
+    if mix.get("katz"):
+        i = p["inflation_expected"] if infl is None else infl
+        base += pmt(amount * mix["katz"], rates(p)["katz"], years) * (1 + i / 100) ** min(5, years)
+    return base
+
+
+def _total_cost(amount, mix, years, p, ps=0.0, an=0.0, infl=None):
+    """Intereses totales del préstamo en un escenario (פריים desplazado toda la vida; variable cada 5
+    desplazada desde el mes 60; indexados con la inflación dada o la esperada)."""
+    rt = rates(p)
+    n = round(years * 12)
+    tot = 0.0
+    for k, s in mix.items():
+        part = amount * s
+        if k == "prime":
+            tot += pmt(part, rt[k] + ps, years) * n
+        elif k == "var5" and an and years > 5:
+            bal = balance_after(part, rt[k], years, 60)
+            tot += pmt(part, rt[k], years) * 60 + pmt(bal, rt[k] + an, years - 5) * (n - 60)
+        elif k == "katz":
+            i = p["inflation_expected"] if infl is None else infl
+            tot += pmt(part, rt[k] + i, years) * n
+        else:
+            tot += pmt(part, rt[k], years) * n
+    return tot - amount
+
+
+def optimize_mix(amount, years, rule, *, income, comfortable, max_abs, intolerant, flexible, params=None,
+                 term_options=None):
+    """Prueba todas las combinaciones de tramos (pasos de 5%) y plazos contra todos los escenarios.
+
+    Riesgo primero: solo acepta combinaciones que cumplen BoI (fija ≥ 1/3), los límites de cuota en
+    estrés y que no son más riesgosas que el mix de reglas (`rule`). Entre esas, elige la de menor
+    costo total. Devuelve el mejor mix al plazo pedido, la mejor alternativa de plazo y el conteo.
+    """
+    p = params or PARAMS
+    tracks = OPT_TRACKS if not intolerant else OPT_TRACKS[:3]
+    rmix = rule["mix"]
+    r_se, r_sh = _pay(amount, rmix, years, p, *OPT_SCEN["suba"]), _pay(amount, rmix, years, p, *OPT_SCEN["extremo"])
+    r_fixed = rmix.get("klatz", 0) + rmix.get("katz", 0)
+    import math
+    r_fixed = math.ceil(r_fixed / OPT_STEP - 1e-6) * OPT_STEP          # tolerancia de la grilla
+    r_var = 1 - math.floor(rmix.get("klatz", 0) / OPT_STEP + 1e-6) * OPT_STEP - rmix.get("katz", 0)
+    r_worst = _total_cost(amount, rmix, years, p, *OPT_SCEN["extremo"])
+    lim_e = min(comfortable or 1e12, p["pti_target"] * income)
+    lim_h = min(max_abs or 1e12, p["pti_legal"] * income)
+    terms = sorted(set(term_options or [t for t in range(max(5, int(years) - 5), int(years) + 1)] + [years]))
+    mixes = [m for m in _grid(tracks) if m.get("klatz", 0) + m.get("katz", 0) >= 1 / 3 - 1e-9]
+    evaluated = 0
+    best = {}
+    for y in terms:
+        for m in mixes:
+            pays = {s: _pay(amount, m, y, p, *v) for s, v in OPT_SCEN.items()}
+            evaluated += len(OPT_SCEN)
+            fixed = m.get("klatz", 0) + m.get("katz", 0)
+            ok = (pays["suba"] <= lim_e and pays["extremo"] <= lim_h
+                  and pays["suba"] <= r_se * 1.0001 and pays["extremo"] <= r_sh * 1.0001
+                  and pays["inflacion"] <= max(lim_e, pays["base"]) and (not comfortable or pays["base"] <= comfortable)
+                  and (not flexible or fixed <= r_fixed + 1e-9)
+                  and (1 - fixed) <= r_var + 1e-9 and m.get("prime", 0) <= rmix.get("prime", 0) + 0.10 + 1e-9)
+            if not ok:
+                continue
+            if y == years and _total_cost(amount, m, y, p, *OPT_SCEN["extremo"]) > r_worst * 1.0001:
+                continue
+            c = sum(w * _total_cost(amount, m, y, p, *OPT_SCEN[s]) for s, w in (("baja", .25), ("base", .5), ("suba", .25)))
+            if y not in best or c < best[y][0]:
+                best[y] = (c, m, pays)
+    rule_cost = sum(w * _total_cost(amount, rmix, years, p, *OPT_SCEN[s]) for s, w in (("baja", .25), ("base", .5), ("suba", .25)))
+    out = {"evaluated": evaluated, "mixes": len(mixes), "terms": len(terms), "scenarios": len(OPT_SCEN),
+           "rule_cost": round(rule_cost), "found": years in best}
+    if years in best:
+        c, m, pays = best[years]
+        out.update({"mix": {k: round(v, 4) for k, v in m.items()}, "cost": round(c), "saving": round(rule_cost - c),
+                    "payment": round(pays["base"]), "stress_expected": round(pays["suba"]), "stress_hard": round(pays["extremo"])})
+    shorter = [(y, v) for y, v in best.items() if y < years]
+    if shorter and years in best:
+        y, (c, m, pays) = min(shorter, key=lambda t: t[0])
+        out["shorter"] = {"years": y, "mix": {k: round(v, 4) for k, v in m.items()}, "payment": round(pays["base"]),
+                          "saving_vs_best": round(best[years][0] - c)}
+    return out
