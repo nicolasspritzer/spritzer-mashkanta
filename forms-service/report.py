@@ -310,7 +310,7 @@ def build(state: dict, phone: str) -> bytes:
         el.append(Spacer(1, 4))
         el.append(kv([
             ("Seguro de vida – calculadora", "life.cma.gov.il → השוואת תעריפי ביטוח חיים למשכנתה"),
-            ("Asegurados (edad)", " · ".join(f"titular {i}: {v or '—'}" for i, v in enumerate(ages, 1)) + " · fumador: preguntar en la llamada"),
+            ("Asegurados", " · ".join(f"titular {i}: {v or '—'} años, " + {"yes": "fuma", "no": "no fuma"}.get(a.get(f"smoker@{i}"), "fumador: preguntar") for i, v in enumerate(ages, 1))),
             ("Monto y plazo", f"{money(loan)} a {years} años (cobertura decreciente con el saldo)"),
             ("Seguro de la propiedad – calculadora", "calculadora de ביטוח דירה de la רשות שוק ההון (solo estructura, póliza estándar)"),
             ("Valor de la propiedad", money(prop)),
