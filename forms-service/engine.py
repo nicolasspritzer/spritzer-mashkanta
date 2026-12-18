@@ -324,6 +324,8 @@ NODES = [
     N("end_age", "number", "P11.2", block=11, nose=True),
     N("banks_pref", "text", "P11.3", block=11, nose=True),
     N("insurance", "choice", "P11.4", codes=["yes", "no", "have"], block=11),
+    N("smoker", "choice", "P11.4b", codes=["no", "yes"], per=True, block=11,
+      cond=lambda a, s: A(a, "insurance") in ("yes", "have")),
     N("amort", "choice", "P11.5", codes=["spitzer", "equal"], block=11, calc="p11_5", cond=no_reverse),
     N("salary_bank", "text", "P11.6", block=11),
     N("bank_choice", "choice", "P11.7", codes=["cheapest", "mine", "any"], block=11),
