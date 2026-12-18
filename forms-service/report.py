@@ -296,6 +296,30 @@ def build(state: dict, phone: str) -> bytes:
                   ("Horario para la llamada", a.get("call_time", "—")), ("Nota final del cliente", a.get("final_note", "—")),
                   ("Documentos recibidos", str(len(state.get("docs") or [])))]))
 
+    # Seguros
+    ins = a.get("insurance")
+    el.append(P("6. Seguros de la hipoteca – referencia de precios", "h2"))
+    if ins == "no":
+        el.append(P("El cliente no pidió comparar seguros. Igual conviene mencionarle en la llamada que puede contratarlos fuera del banco.", "p"))
+    else:
+        ages = [a.get(f"age@{i}") for i in range(1, s["n"] + 1)]
+        prop = a.get("price") or a.get("value") or a.get("appraisal")
+        el.append(P(("El cliente YA TIENE seguros: comparar su precio actual contra el mercado. " if ins == "have" else "")
+                    + "Cargar estos datos en las calculadoras oficiales de la רשות שוק ההון, en 2-3 minutos, y pasar al cliente el rango. "
+                    "Solo referencia de precios: no recomendar una póliza ni gestionar la contratación porque eso requiere licencia de agente de seguros.", "p"))
+        el.append(Spacer(1, 4))
+        el.append(kv([
+            ("Seguro de vida – calculadora", "life.cma.gov.il → השוואת תעריפי ביטוח חיים למשכנתה"),
+            ("Asegurados (edad)", " · ".join(f"titular {i}: {v or '—'}" for i, v in enumerate(ages, 1)) + " · fumador: preguntar en la llamada"),
+            ("Monto y plazo", f"{money(loan)} a {years} años (cobertura decreciente con el saldo)"),
+            ("Seguro de la propiedad – calculadora", "calculadora de ביטוח דירה de la רשות שוק ההון (solo estructura, póliza estándar)"),
+            ("Valor de la propiedad", money(prop)),
+            ("Referencia publicada (vida)", "pareja de 35, no fumadores, 1.000.000 ₪ a 25 años: ~100-120 ₪/mes de promedio tras descuentos (TheMarker, 2026)"),
+        ]))
+        el.append(Spacer(1, 4))
+        el.append(P("Texto para el cliente: \"Por tu perfil, el seguro de vida en el mercado anda entre X y Y ₪ por mes y el de la propiedad entre X y Y. "
+                    "Con estos números negociá con el banco o pedí cotización a un agente: no estás obligado a contratarlos con el banco.\"", "small"))
+
     el.append(PageBreak())
     el.append(P("Anexo – respuestas completas", "h2"))
     el.append(table(answers_annex(state), [110 * mm, W - 110 * mm]))
