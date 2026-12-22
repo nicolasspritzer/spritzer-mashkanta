@@ -448,3 +448,36 @@ async def contract_test(req: Request):
                 "contract_b64": base64.b64encode(contract.build(d)).decode(),
                 "actions": [{"recipient_email": email, "recipient_name": "Cliente de prueba", "action_type": "SIGN", "signing_order": 1}]})
     return {"ok": True}
+
+
+@app.post("/admin/wa_photo")
+async def admin_wa_photo(req: Request):
+    """Sube wa_perfil.jpg como foto de perfil del número de WhatsApp Business (Graph API, carga reanudable)."""
+    _check(req)
+    b = await req.json()
+    tok, ver, pid = b["token"], b.get("graph_version", "v22.0"), b["phone_number_id"]
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wa_perfil.jpg")
+    data = open(path, "rb").read()
+    G = f"https://graph.facebook.com/{ver}"
+    def call(url, body=None, headers=None, method="GET"):
+        h = {"Authorization": f"Bearer {tok}"}
+        h.update(headers or {})
+        r = urllib.request.Request(url, data=body, headers=h, method=method)
+        try:
+            with urllib.request.urlopen(r, timeout=60) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            raise HTTPException(status_code=502, detail=f"{url.split('?')[0]} -> {e.code} {e.read().decode()[:400]}")
+    app_id = b.get("app_id") or call(f"{G}/app")["id"]
+    sess = call(f"{G}/{app_id}/uploads?" + urllib.parse.urlencode({"file_name": "wa_perfil.jpg", "file_length": len(data), "file_type": "image/jpeg"}), b"", method="POST")
+    up = urllib.request.Request(f"{G}/{sess['id']}", data=data, method="POST",
+                                headers={"Authorization": f"OAuth {tok}", "file_offset": "0"})
+    try:
+        with urllib.request.urlopen(up, timeout=60) as resp:
+            h = json.loads(resp.read().decode())["h"]
+    except urllib.error.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"upload -> {e.code} {e.read().decode()[:400]}")
+    res = call(f"{G}/{pid}/whatsapp_business_profile",
+               json.dumps({"messaging_product": "whatsapp", "profile_picture_handle": h}).encode(),
+               {"Content-Type": "application/json"}, "POST")
+    return {"ok": True, "app_id": app_id, "result": res}
