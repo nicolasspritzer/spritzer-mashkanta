@@ -163,7 +163,7 @@ def build(state: dict, phone: str) -> bytes:
     W = A4[0] - 32 * mm
     el = []
     mins = round(((state.get("finished") or time.time()) - (state.get("started") or time.time())) / 60)
-    el.append(P(f"Informe ejecutivo – {a.get('name', '')}", "h1"))
+    el.append(P(("PRUEBA – " if state.get("test") else "") + f"Informe ejecutivo – {a.get('name', '')}", "h1"))
     el.append(P(f"{phone} · idioma {a.get('lang', '')} · {time.strftime('%d/%m/%Y')} · cuestionario en {mins} min · "
                 f"tasas BoI {calc.PARAMS['rates_month']} · uso interno, no compartir con el cliente", "sub"))
     el.append(Spacer(1, 6))
