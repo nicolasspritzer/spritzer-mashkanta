@@ -94,6 +94,11 @@ X = {
     "choose": {"es": "Elegir", "he": "בחירה", "en": "Choose"},
     "algo_mas_skip": {"es": "No, sigamos", "he": "לא, נמשיך", "en": "No, let's go on"},
     "restart": {"es": "Empezamos de nuevo.", "he": "מתחילים מחדש.", "en": "Starting over."},
+    "test_on": {"es": "🧪 Modo prueba activado: en los pasos de documentos aparece el botón 'Saltar (prueba)'. Escribe #fin para desactivarlo.",
+                "he": "🧪 מצב בדיקה הופעל: בשלבי המסמכים יופיע כפתור 'דלג (בדיקה)'. כתבו #fin כדי לבטל.",
+                "en": "🧪 Test mode on: document steps show a 'Skip (test)' button. Type #fin to turn it off."},
+    "test_off": {"es": "Modo prueba desactivado.", "he": "מצב בדיקה בוטל.", "en": "Test mode off."},
+    "skip_test_btn": {"es": "Saltar (prueba)", "he": "דלג (בדיקה)", "en": "Skip (test)"},
     "already_done": {"es": "Tu cuestionario ya está completo ✅. Yeoshua te va a contactar. Si quieres agregar algo o mandar más documentos, hazlo aquí.",
                      "he": "השאלון שלך הושלם ✅. יהושע ייצור איתך קשר. אם תרצה/י להוסיף משהו או לשלוח מסמכים, אפשר כאן.",
                      "en": "Your questionnaire is complete ✅. Yeoshua will contact you. To add anything or send more documents, do it here."},
@@ -679,6 +684,9 @@ def ask(state, nd, key, i):
         state["docs_needed"] = lst
         if nd.id == "docs_core":
             q += "\n\n" + tx("G.pausa", lang)[0]
+        if state.get("test"):
+            return msgs + [wa_choice(q, [X["done_docs_btn"][lang], X["skip_test_btn"][lang]],
+                                     [f"{nd.id}|done", f"{nd.id}|skip_test"], lang, header)]
         return msgs + [wa_choice(q, [X["done_docs_btn"][lang]], [f"{nd.id}|done"], lang, header)]
     if nd.kind == "info":
         return msgs + [wa_text(q)]
@@ -730,6 +738,8 @@ def doc_list(state, core):
 # ------------------------------------------------------------------ paso principal
 CMD_PAUSE = ("pausa", "pause", "הפסקה")
 CMD_RESTART = ("reiniciar", "restart", "התחל מחדש", "empezar de nuevo")
+CMD_TEST_ON = ("#prueba", "#test", "#בדיקה")
+CMD_TEST_OFF = ("#fin", "#end", "#סוף")
 
 
 def detect_lang(t):
@@ -748,9 +758,18 @@ def step(state, msg):
     out, events = [], []
     lang = state.get("lang") or "es"
 
+    if low in CMD_TEST_ON or low in CMD_TEST_OFF:
+        state["test"] = low in CMD_TEST_ON
+        msgs = [wa_text(X["test_on" if state["test"] else "test_off"][lang])]
+        nd, key, i = next_node(state)
+        if nd and not state.get("done") and state.get("pending"):
+            msgs += ask(state, nd, key, i)
+        return state, {"messages": msgs, "events": events, "done": state.get("done", False)}
     if low in CMD_RESTART:
-        phone = state.get("phone", "")
+        phone, test = state.get("phone", ""), state.get("test")
         state = new_state(phone)
+        if test:
+            state["test"] = True
         out.append(wa_text(X["restart"][lang]))
     elif low in CMD_PAUSE:
         state["paused"] = True
@@ -1031,6 +1050,9 @@ def absorb(state, text, rid, events):
         put(text or code or "")
         return None
     if nd.kind == "docs":
+        if code == "skip_test" and state.get("test"):
+            put({"files": 0, "test_skip": True})
+            return None
         if code == "done" or low in ("listo", "ya", "done", "סיימתי"):
             stage = "core" if nd.id == "docs_core" else "rest"
             n = sum(1 for d in state["docs"] if d["stage"] == stage)
