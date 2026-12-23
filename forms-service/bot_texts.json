@@ -142,19 +142,19 @@
  "P1.2": {
   "es": [
    {
-    "q": "Hola, soy el asistente de Yeoshua Spritzer Sasson, asesor hipotecario. Vamos a hacerte todas las preguntas que un asesor experto necesita para encontrar tu mejor hipoteca. Toma entre 45 y 60 minutos y puedes pausar cuando quieras. Con tus respuestas, nuestro sistema analiza miles de combinaciones entre todos los bancos y te propone la mejor para ti. Si no sabes alguna respuesta, elige \"No sé\" y la vemos juntos.",
+    "q": "Hola, soy el asistente de Yeoshua Spritzer Sasson, asesor hipotecario. Vamos a hacerte todas las preguntas que un asesor experto necesita para encontrar tu mejor hipoteca. Toma entre 45 y 60 minutos y puedes pausar cuando quieras. Con tus respuestas, armamos el mix óptimo para tu perfil: cuánto riesgo toleras, tu horizonte, la inflación y una posible suba de tasas. Si no sabes alguna respuesta, elige \"No sé\" y la vemos juntos.",
     "opts": []
    }
   ],
   "he": [
    {
-    "q": "שלום, אני העוזר של יהושע שפריצר ששון, יועץ משכנתאות. נשאל אותך את כל השאלות שיועץ מקצועי צריך כדי למצוא לך את המשכנתא הכי טובה. זה לוקח בין 45 ל-60 דקות, ואפשר לעצור בכל רגע. על סמך התשובות שלך, המערכת שלנו מנתחת אלפי שילובים בין כל הבנקים ומציעה לך את המתאים ביותר. אם אינך יודע/ת תשובה, בחר/י \"לא יודע/ת\" ונבדוק יחד.",
+    "q": "שלום, אני העוזר של יהושע שפריצר ששון, יועץ משכנתאות. נשאל אותך את כל השאלות שיועץ מקצועי צריך כדי למצוא לך את המשכנתא הכי טובה. זה לוקח בין 45 ל-60 דקות, ואפשר לעצור בכל רגע. על סמך התשובות שלך, אנחנו בונים את התמהיל המיטבי לפרופיל שלך: רמת הסיכון, טווח הזמן, אינפלציה ועליית ריבית אפשרית. אם אינך יודע/ת תשובה, בחר/י \"לא יודע/ת\" ונבדוק יחד.",
     "opts": []
    }
   ],
   "en": [
    {
-    "q": "Hi, I'm the assistant of Yeoshua Spritzer Sasson, mortgage advisor. We'll ask you every question an expert advisor needs to find your best mortgage. It takes 45-60 minutes and you can pause anytime. Based on your answers, our system analyzes thousands of combinations across all banks and proposes the best one for you. If you don't know an answer, choose \"I don't know\" and we'll go over it together.",
+    "q": "Hi, I'm the assistant of Yeoshua Spritzer Sasson, mortgage advisor. We'll ask you every question an expert advisor needs to find your best mortgage. It takes 45-60 minutes and you can pause anytime. Based on your answers, we build the optimal mix for your profile: your risk tolerance, time horizon, inflation and possible rate rises. If you don't know an answer, choose \"I don't know\" and we'll go over it together.",
     "opts": []
    }
   ]
