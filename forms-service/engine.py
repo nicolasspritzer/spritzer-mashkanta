@@ -1222,9 +1222,9 @@ def client_summary(state, prof):
                 lines.append(f"• {round(mix[k] * 100)}% {names[k]}")
         ev = (prof.get("opt") or {}).get("evaluated")
         if ev:
-            lines.append(L("Para llegar a este mix el sistema analizó {n} combinaciones de tramos, plazos y escenarios.",
-                           "כדי להגיע לתמהיל הזה המערכת ניתחה {n} צירופים של מסלולים, תקופות ותרחישים.",
-                           "To reach this mix the system analysed {n} combinations of tracks, terms and scenarios.").format(n=fmt(ev)))
+            lines.append(L("Este mix está armado según tu perfil: cuánto riesgo toleras, tu horizonte, y escenarios de inflación y de suba de tasas.",
+                           "התמהיל הזה בנוי לפי הפרופיל שלך: רמת הסיכון שנוחה לך, טווח הזמן, ותרחישי אינפלציה ועליית ריבית.",
+                           "This mix is built around your profile: your risk tolerance, time horizon, and inflation and rate-rise scenarios."))
         if prof.get("payment"):
             lines.append(L("Cuota inicial estimada", "החזר התחלתי משוער", "Estimated starting payment") + f": ~{fmt(prof['payment'])} ₪")
     h = prof.get("ltv_hint")
