@@ -658,20 +658,32 @@
  "P4.3": {
   "es": [
    {
-    "q": "Según lo que viste en la zona, ¿el precio está por debajo, en línea o por encima del mercado?",
-    "opts": []
+    "q": "Según lo que viste en la zona, ¿cómo te parece el precio comparado con el mercado?",
+    "opts": [
+     "Por debajo",
+     "En línea",
+     "Por encima"
+    ]
    }
   ],
   "he": [
    {
-    "q": "לפי מה שראית באזור, המחיר מתחת, בהתאם או מעל מחיר השוק?",
-    "opts": []
+    "q": "לפי מה שראית באזור, איך המחיר ביחס למחיר השוק?",
+    "opts": [
+     "מתחת לשוק",
+     "בהתאם לשוק",
+     "מעל השוק"
+    ]
    }
   ],
   "en": [
    {
-    "q": "Based on what you've seen in the area, is the price below, in line with or above market?",
-    "opts": []
+    "q": "Based on what you've seen in the area, how does the price compare with the market?",
+    "opts": [
+     "Below market",
+     "In line",
+     "Above market"
+    ]
    }
   ]
  },
@@ -2405,16 +2417,16 @@
  "P11.5": {
   "es": [
    {
-    "q": "שפיצר: cuota pareja de {X}. קרן שווה: empieza en {Y} (más alta), baja con los años y pagas {Z} menos en total. ¿Cuál prefieres?",
+    "q": "¿Cómo prefieres devolver el préstamo?\n\n*Cuota fija* (שפיצר): pagas siempre lo mismo, unos {X} ₪ por mes.\n\n*Cuota que baja* (קרן שווה): empiezas pagando más, {Y} ₪ el primer mes, y la cuota baja un poco cada mes. Como devuelves la deuda más rápido, en total pagas {Z} ₪ menos de intereses.\n\n¿Cuál te queda mejor?",
     "opts": [
-     "Cuota pareja",
+     "Cuota fija",
      "Cuota que baja"
     ]
    }
   ],
   "he": [
    {
-    "q": "שפיצר: החזר קבוע של {X}. קרן שווה: מתחיל ב-{Y} (גבוה יותר), יורד עם השנים ומשלמים {Z} פחות בסך הכל. מה עדיף?",
+    "q": "איך תעדיפו להחזיר את ההלוואה?\n\n*החזר קבוע* (שפיצר): משלמים תמיד אותו סכום, בערך {X} ₪ בחודש.\n\n*החזר יורד* (קרן שווה): מתחילים בתשלום גבוה יותר, {Y} ₪ בחודש הראשון, וההחזר יורד קצת כל חודש. כיוון שמחזירים את החוב מהר יותר, בסך הכול משלמים {Z} ₪ פחות ריבית.\n\nמה מתאים לכם?",
     "opts": [
      "החזר קבוע",
      "החזר יורד"
@@ -2423,9 +2435,9 @@
   ],
   "en": [
    {
-    "q": "Equal payments: {X} a month. Equal principal: starts at {Y} (higher), drops over time and you pay {Z} less in total. Which do you prefer?",
+    "q": "How would you prefer to repay the loan?\n\n*Fixed payment* (Spitzer): you always pay the same, about {X} ₪ a month.\n\n*Decreasing payment* (equal principal): you start higher, {Y} ₪ the first month, and the payment drops a little every month. Because you repay the debt faster, you pay {Z} ₪ less interest in total.\n\nWhich suits you better?",
     "opts": [
-     "Equal payment",
+     "Fixed payment",
      "Decreasing payment"
     ]
    }
