@@ -342,6 +342,23 @@ def inflation_intolerant(p10_3: str, horizon: str, income_drop_permanent_in_term
             or (salary_indexed == "no" and retires_in_term))
 
 
+P10_3_PTS = {"me_molesta": 0.0, "entiendo": 4.0, "me_da_igual": 6.0}
+I_HORIZON_PTS = {"lt5": 3.0, "5_10": 2.0, "no_se": 1.0, "gt10": 0.0, "forever": 0.0}
+
+
+def score_I(p10_3: str, horizon: str, income_drop_permanent_in_term: bool, salary_indexed: str,
+            retires_in_term: bool) -> tuple:
+    """Tolerancia a la inflación (0-12): cuánto puede convivir con una deuda indexada al מדד."""
+    parts = {"P10.3": P10_3_PTS.get(p10_3, 2.0), "horizonte": I_HORIZON_PTS.get(horizon, 1.0),
+             "ingreso indexado": 3.0 if salary_indexed == "yes" else 0.0,
+             "baja permanente de ingresos": -3.0 if income_drop_permanent_in_term else 0.0,
+             "jubilación sin ingreso indexado": -2.0 if (retires_in_term and salary_indexed != "yes") else 0.0}
+    sc = max(0.0, min(12.0, sum(parts.values())))
+    if p10_3 == "me_molesta":      # si dijo que le molesta mucho, manda su respuesta: nada indexado
+        sc = min(sc, 4.0)
+    return sc, parts
+
+
 EXPECTED_MONEY = {   # tamaño (% del préstamo) × certeza
     "gt25": {"segura": 4.0, "probable": 3.0, "posible": 1.5},
     "15_25": {"segura": 3.5, "probable": 2.5, "posible": 1.0},
@@ -444,11 +461,53 @@ OPT_STEP = 0.05
 OPT_TRACKS = ("klatz", "prime", "var5", "katz")
 OPT_SCEN = {                 # (prime_shift, anchor_shift, inflación anual % para tramos indexados)
     "base": (0.0, 0.0, None),
-    "baja": (-1.0, -1.0, None),
+    "baja": (-1.5, -1.5, None),
+    "baja_fuerte": (-2.5, -2.5, 1.0),
     "suba": (+1.5, +1.5, 4.0),
     "extremo": (+2.5, +2.5, 5.0),
     "inflacion": (0.0, 0.0, 4.0),
 }
+# escenarios simétricos para el costo esperado
+OPT_WEIGHTS = {"base": 0.40, "baja": 0.20, "suba": 0.20, "baja_fuerte": 0.10, "extremo": 0.10}
+# probabilidad de salir antes (prepagar / refinanciar) según la flexibilidad F
+EXIT_PROB = {"baja": 0.10, "media": 0.30, "alta": 0.60}
+EXIT_MONTH = 60
+# tope de tramos indexados según la tolerancia a la inflación I
+IDX_CAP = {"baja": 0.0, "media": 0.20, "alta": 0.40}
+
+
+def exit_fee(amount, mix, years, p, drop, at_month=EXIT_MONTH):
+    """Comisión de cancelación anticipada (עמלת היוון) estimada de los tramos fijos si el cliente sale en
+    `at_month` y las tasas de mercado bajaron `drop` puntos: valor presente de las cuotas que faltan a la
+    tasa nueva menos el saldo. פריים y variable cada 5 (en su fecha) no pagan esta comisión."""
+    if drop <= 0 or years * 12 <= at_month:
+        return 0.0
+    rt = rates(p)
+    fee = 0.0
+    n_left = round(years * 12) - at_month
+    for k in ("klatz", "katz"):
+        if not mix.get(k):
+            continue
+        part = amount * mix[k]
+        pay = pmt(part, rt[k], years)
+        bal = balance_after(part, rt[k], years, at_month)
+        r2 = max(0.05, rt[k] - drop) / 100 / 12
+        pv = pay * (1 - (1 + r2) ** -n_left) / r2
+        fee += max(0.0, pv - bal)
+    return fee
+
+
+def scen_cost(amount, mix, years, p, scen, exit_prob=0.0):
+    """Intereses totales en un escenario + comisión de salida esperada si las tasas bajan."""
+    ps, an, infl = OPT_SCEN[scen]
+    c = _total_cost(amount, mix, years, p, ps, an, infl)
+    if ps < 0 and exit_prob:
+        c += exit_prob * exit_fee(amount, mix, years, p, -ps)
+    return c
+
+
+def expected_cost(amount, mix, years, p, exit_prob=0.0):
+    return sum(w * scen_cost(amount, mix, years, p, s, exit_prob) for s, w in OPT_WEIGHTS.items())
 
 
 def _grid(tracks, step=OPT_STEP):
@@ -495,7 +554,7 @@ def _total_cost(amount, mix, years, p, ps=0.0, an=0.0, infl=None):
 
 
 def optimize_mix(amount, years, rule, *, income, comfortable, max_abs, intolerant, flexible, params=None,
-                 term_options=None):
+                 term_options=None, exit_prob=0.0, idx_cap=None):
     """Prueba todas las combinaciones de tramos (pasos de 5%) y plazos contra todos los escenarios.
 
     Riesgo primero: solo acepta combinaciones que cumplen BoI (fija ≥ 1/3), los límites de cuota en
@@ -503,18 +562,23 @@ def optimize_mix(amount, years, rule, *, income, comfortable, max_abs, intoleran
     costo total. Devuelve el mejor mix al plazo pedido, la mejor alternativa de plazo y el conteo.
     """
     p = params or PARAMS
-    tracks = OPT_TRACKS if not intolerant else OPT_TRACKS[:3]
+    if idx_cap is None:
+        idx_cap = 0.0 if intolerant else 1.0
+    tracks = OPT_TRACKS if idx_cap > 0 else OPT_TRACKS[:3]
     rmix = rule["mix"]
     r_se, r_sh = _pay(amount, rmix, years, p, *OPT_SCEN["suba"]), _pay(amount, rmix, years, p, *OPT_SCEN["extremo"])
+    r_base = _pay(amount, rmix, years, p, *OPT_SCEN["base"])
     r_fixed = rmix.get("klatz", 0) + rmix.get("katz", 0)
     import math
     r_fixed = math.ceil(r_fixed / OPT_STEP - 1e-6) * OPT_STEP          # tolerancia de la grilla
     r_var = 1 - math.floor(rmix.get("klatz", 0) / OPT_STEP + 1e-6) * OPT_STEP - rmix.get("katz", 0)
     r_worst = _total_cost(amount, rmix, years, p, *OPT_SCEN["extremo"])
+    r_worst_down = scen_cost(amount, rmix, years, p, "baja_fuerte", exit_prob)
     lim_e = min(comfortable or 1e12, p["pti_target"] * income)
     lim_h = min(max_abs or 1e12, p["pti_legal"] * income)
     terms = sorted(set(term_options or [t for t in range(max(5, int(years) - 5), int(years) + 1)] + [years]))
-    mixes = [m for m in _grid(tracks) if m.get("klatz", 0) + m.get("katz", 0) >= 1 / 3 - 1e-9]
+    mixes = [m for m in _grid(tracks) if m.get("klatz", 0) + m.get("katz", 0) >= 1 / 3 - 1e-9
+             and m.get("katz", 0) <= idx_cap + 1e-9]
     evaluated = 0
     best = {}
     for y in terms:
@@ -523,18 +587,26 @@ def optimize_mix(amount, years, rule, *, income, comfortable, max_abs, intoleran
             evaluated += len(OPT_SCEN)
             fixed = m.get("klatz", 0) + m.get("katz", 0)
             ok = (pays["suba"] <= lim_e and pays["extremo"] <= lim_h
-                  and pays["suba"] <= r_se * 1.0001 and pays["extremo"] <= r_sh * 1.0001
+                  and (pays["suba"] <= r_se * 1.0001 and pays["extremo"] <= r_sh * 1.0001 if y == years else
+                       pays["suba"] - pays["base"] <= (r_se - r_base) * 1.0001 + 1
+                       and pays["extremo"] - pays["base"] <= (r_sh - r_base) * 1.0001 + 1)
                   and pays["inflacion"] <= max(lim_e, pays["base"]) and (not comfortable or pays["base"] <= comfortable)
                   and (not flexible or fixed <= r_fixed + 1e-9)
                   and (1 - fixed) <= r_var + 1e-9 and m.get("prime", 0) <= rmix.get("prime", 0) + 0.10 + 1e-9)
             if not ok:
                 continue
-            if y == years and _total_cost(amount, m, y, p, *OPT_SCEN["extremo"]) > r_worst * 1.0001:
+            if y == years and _total_cost(amount, m, y, p, *OPT_SCEN["extremo"]) > r_worst * 1.005:
                 continue
-            c = sum(w * _total_cost(amount, m, y, p, *OPT_SCEN[s]) for s, w in (("baja", .25), ("base", .5), ("suba", .25)))
+            # plazos alternativos: misma estructura de riesgo que el perfil (no cargar más fija para "ahorrar")
+            if y != years and fixed > r_fixed + 0.10 + 1e-9:
+                continue
+            # protección contra la baja de tasas: no peor que el mix de reglas si las tasas caen fuerte
+            if y == years and scen_cost(amount, m, y, p, "baja_fuerte", exit_prob) > r_worst_down * 1.005:
+                continue
+            c = expected_cost(amount, m, y, p, exit_prob)
             if y not in best or c < best[y][0]:
                 best[y] = (c, m, pays)
-    rule_cost = sum(w * _total_cost(amount, rmix, years, p, *OPT_SCEN[s]) for s, w in (("baja", .25), ("base", .5), ("suba", .25)))
+    rule_cost = expected_cost(amount, rmix, years, p, exit_prob)
     out = {"evaluated": evaluated, "mixes": len(mixes), "terms": len(terms), "scenarios": len(OPT_SCEN),
            "rule_cost": round(rule_cost), "found": years in best}
     if years in best:
@@ -546,4 +618,16 @@ def optimize_mix(amount, years, rule, *, income, comfortable, max_abs, intoleran
         y, (c, m, pays) = min(shorter, key=lambda t: t[0])
         out["shorter"] = {"years": y, "mix": {k: round(v, 4) for k, v in m.items()}, "payment": round(pays["base"]),
                           "saving_vs_best": round(best[years][0] - c)}
+    # tabla de costos por escenario (intereses + comisión de salida esperada) para el informe
+    def row(m, y):
+        return {sc: round(scen_cost(amount, m, y, p, sc, exit_prob)) for sc in OPT_WEIGHTS} | \
+               {"esperado": round(expected_cost(amount, m, y, p, exit_prob)),
+                "comision_salida_baja_fuerte": round(exit_fee(amount, m, y, p, 2.5))}
+    out["exit_prob"] = exit_prob
+    out["idx_cap"] = idx_cap
+    out["scen_costs"] = {"perfil": row(rmix, years)}
+    if years in best:
+        out["scen_costs"]["optimizado"] = row(best[years][1], years)
+    if out.get("shorter"):
+        out["scen_costs"]["alternativa"] = row(out["shorter"]["mix"], out["shorter"]["years"])
     return out
