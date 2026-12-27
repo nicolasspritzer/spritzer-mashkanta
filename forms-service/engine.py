@@ -1287,6 +1287,10 @@ def client_summary(state, prof):
                            "This mix is built around your profile: your risk tolerance, time horizon, and inflation and rate-rise scenarios."))
         if prof.get("payment"):
             lines.append(L("Cuota inicial estimada", "החזר התחלתי משוער", "Estimated starting payment") + f": ~{fmt(prof['payment'])} ₪")
+        if mix.get("klatz", 0) + mix.get("katz", 0) >= 0.5:
+            lines.append(L("Ojo: los tramos de tasa fija tienen comisión si los cancelas antes de tiempo y las tasas bajaron. Yeoshua te explica en la llamada cuánto podría ser en tu caso.",
+                           "שימו לב: במסלולים בריבית קבועה יש עמלת פירעון מוקדם אם סוגרים אותם לפני הזמן והריבית ירדה. יהושע יסביר בשיחה כמה זה יכול להיות אצלכם.",
+                           "Note: fixed-rate tracks carry an early-repayment fee if you close them early and rates have dropped. Yeoshua will explain on the call how much it could be in your case."))
     h = prof.get("ltv_hint")
     if h:
         lines.append("")
