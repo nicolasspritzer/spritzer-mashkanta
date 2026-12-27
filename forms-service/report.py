@@ -278,13 +278,39 @@ def build(state: dict, phone: str) -> bytes:
         rm = p.get("rule_mix") or {}
         fmtm = lambda m: " / ".join(f"{k} {round(v * 100)}%" for k, v in m.items() if v) or "—"
         rows = [("Combinaciones evaluadas", f"{op['evaluated']:,} ({op['mixes']:,} mixes × {op['terms']} plazos × {op['scenarios']} escenarios)"),
-                ("Mix por reglas (perfil T/F)", fmtm(rm) if rm else fmtm(mix) + " (el optimizador no encontró uno mejor sin más riesgo)")]
+                ("1) Mix por perfil (punto de partida)", fmtm(rm) if rm else fmtm(mix) + " (el optimizador no encontró uno mejor sin más riesgo)")]
         if rm:
-            rows.append(("Mix optimizado (elegido)", f"{fmtm(mix)} · ahorro esperado ~{money(op.get('saving'))}"))
+            rows.append(("2) Mix optimizado (el que ve el cliente)", f"{fmtm(mix)} · ahorro esperado ~{money(op.get('saving'))} vs el mix por perfil"))
         if op.get("shorter"):
             sh = op["shorter"]
-            rows.append(("Alternativa de plazo", f"{sh['years']} años: {fmtm(sh['mix'])}, cuota {money(sh['payment'])}, ~{money(sh['saving_vs_best'])} menos de intereses"))
+            rows.append(("3) Alternativa de plazo (solo para ti)", f"{sh['years']} años: {fmtm(sh['mix'])}, cuota {money(sh['payment'])}, ~{money(sh['saving_vs_best'])} menos de intereses"))
         el.append(kv(rows))
+        el.append(P("Cómo leerlo: (1) es el mix que sale de las reglas según el perfil de riesgo (T = tolerancia a cambios en la cuota, "
+                    "F = probabilidad de prepagar o salir antes). (2) es el más barato entre los que no suben el riesgo de (1) en ningún "
+                    "escenario de tasa e inflación ni pasan los límites de cuota del cliente; es el que se le mostró. (3) es un plazo más "
+                    "corto que ahorra intereses: se ofrece solo si la cuota más alta le entra cómoda y el perfil lo permite.", "p"))
+        # comisión de salida de los tramos fijos
+        warn = []
+        for lbl, mm_ in (("mix optimizado", mix), ("alternativa de plazo", (op.get("shorter") or {}).get("mix") or {})):
+            yrs = (op.get("shorter") or {}).get("years", years) if lbl.startswith("alternativa") else years
+            fx = mm_.get("klatz", 0) + mm_.get("katz", 0)
+            if fx >= 0.5 and loan and yrs and yrs > 5:
+                r = rt.get("klatz", 5.0)
+                bal0 = loan * fx
+                pay = calc.pmt(bal0, r, yrs)
+                rm_ = r / 100 / 12
+                n_left = round((yrs - 5) * 12)
+                bal5 = pay * (1 - (1 + rm_) ** -n_left) / rm_
+                r2 = (r - 1) / 100 / 12
+                pv_new = pay * (1 - (1 + r2) ** -n_left) / r2
+                fee = max(0, pv_new - bal5)
+                warn.append(f"{lbl}: {round(fx * 100)}% fijo. Si a los 5 años cancela o refinancia y las tasas bajaron 1 punto, "
+                            f"la comisión de cancelación (עמלת היוון) sería ~{money(fee)} sobre un saldo fijo de ~{money(bal5)}")
+        if warn:
+            fband = p.get("F_band")
+            extra = " Su flexibilidad (F) es " + (fband or "—") + (": riesgo real, revisarlo en la llamada." if fband in ("media", "alta") else ": riesgo bajo, pero explicárselo igual.")
+            el.append(P("Atención – comisión de salida de los tramos fijos — " + "; ".join(warn) + "." + extra
+                        + " Prime y variable cada 5 (en su fecha) no tienen esta comisión.", "p"))
     if p.get("notes"):
         el.append(Spacer(1, 4))
         el.append(P("Notas del motor: " + "; ".join(p["notes"]), "p"))
