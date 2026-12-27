@@ -530,10 +530,12 @@ def profile(state):
     T_parts = {"colchón": calc.score_cushion_months(cushion), "P10.1": calc.P10_1_PTS[p10_1],
                "P10.2": calc.P10_2_PTS.get(A(a, "p10_2") or "fija", 0), "estabilidad": stab, "baja de ingresos": pen}
     retires = any((v or 0) + years >= 67 for v in s["_all"]("age"))
-    intol = calc.inflation_intolerant(A(a, "p10_3") or "", A(a, "horizon") or "",
-                                      A(a, "inc_drop") == "yes" and A(a, "drop_kind") == "permanent"
-                                      and num(A(a, "drop_when")) < years,
-                                      "yes" if s["_any"]("indexed", "yes") else "no", retires)
+    Isc, I_parts = calc.score_I(A(a, "p10_3") or "", A(a, "horizon") or "",
+                                A(a, "inc_drop") == "yes" and A(a, "drop_kind") == "permanent"
+                                and num(A(a, "drop_when")) < years,
+                                "yes" if s["_any"]("indexed", "yes") else "no", retires)
+    I_band = calc.band(Isc)
+    intol = I_band == "baja"
     surplus = max(0.0, income - exp - calc.mix_payment(amt, calc.REF_MIX, years, p)) / income if exp else 0.0
     Fsc = calc.score_F(A(a, "horizon") or "no_se", num(A(a, "em_amount")), amt, A(a, "em_cert") or "",
                        A(a, "em_when") or "", A(a, "prepay") or "no", surplus)
@@ -547,7 +549,8 @@ def profile(state):
     opt = {}
     try:
         opt = calc.optimize_mix(amt, years, mix, income=income, comfortable=num(A(a, "pay_comf")),
-                                max_abs=num(A(a, "pay_max")), intolerant=intol, flexible=calc.band(Fsc) == "alta", params=p)
+                                max_abs=num(A(a, "pay_max")), intolerant=intol, flexible=calc.band(Fsc) == "alta", params=p,
+                                exit_prob=calc.EXIT_PROB[calc.band(Fsc)], idx_cap=calc.IDX_CAP[I_band])
     except Exception as e:  # el optimizador nunca debe frenar el cuestionario
         opt = {"error": str(e)}
     if opt.get("found") and opt.get("saving", 0) > 0:
@@ -566,7 +569,7 @@ def profile(state):
     if A(a, "history") == "yes" or A(a, "rejected") == "yes":
         mix["flags"].append("historial crediticio o rechazo previo: pedir el dirug ashrai (BDI) antes de presentar")
     return {"loan": round(amt), "years": years, "income": round(income), "cushion_months": round(cushion, 1),
-            "T": Tsc, "T_band": calc.band(Tsc), "T_parts": T_parts, "F_parts": F_parts, "surplus_ratio": round(surplus, 3), "I_intolerant": intol, "F": Fsc, "F_band": calc.band(Fsc),
+            "T": Tsc, "T_band": calc.band(Tsc), "T_parts": T_parts, "F_parts": F_parts, "surplus_ratio": round(surplus, 3), "I_intolerant": intol, "I": Isc, "I_band": I_band, "I_parts": I_parts, "F": Fsc, "F_band": calc.band(Fsc),
             "max": tm, **mix, "rates_month": calc.PARAMS["rates_month"],
             "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint, "opt": opt}
 
@@ -1240,6 +1243,13 @@ F_TXT = {
 }
 
 
+I_TXT = {
+    "baja": {"es": "baja: mejor que tu deuda no esté atada a la inflación", "he": "נמוכה: עדיף שהחוב לא יהיה צמוד למדד", "en": "low: better if your debt isn't linked to inflation"},
+    "media": {"es": "media: una parte chica atada a la inflación puede convenir si baja el costo", "he": "בינונית: חלק קטן צמוד למדד יכול להשתלם אם הוא מוזיל", "en": "medium: a small inflation-linked part can pay off if it lowers the cost"},
+    "alta": {"es": "alta: puedes usar tramos atados a la inflación cuando conviene", "he": "גבוהה: אפשר להשתמש במסלולים צמודים כשמשתלם", "en": "high: you can use inflation-linked tracks when they pay off"},
+}
+
+
 def client_summary(state, prof):
     lang = state["lang"] or "es"
     a, s = state["a"], ctx(state)
@@ -1266,9 +1276,8 @@ def client_summary(state, prof):
     if prof.get("T_band"):
         lines.append("• " + L("Tolerancia a cambios en la cuota", "סבילות לשינויים בהחזר", "Tolerance to payment changes") + ": " + T_TXT[prof["T_band"]][lang])
         lines.append("• " + L("Flexibilidad", "גמישות", "Flexibility") + ": " + F_TXT[prof["F_band"]][lang])
-        lines.append("• " + L("Inflación", "אינפלציה", "Inflation") + ": " + (
-            L("prefieres que la deuda no se indexe", "עדיף לך שהחוב לא יהיה צמוד", "you prefer an unindexed debt") if prof.get("I_intolerant")
-            else L("puedes convivir con tramos indexados si conviene", "אפשר לשקול מסלולים צמודים אם משתלם", "indexed tracks are acceptable if worthwhile")))
+        lines.append("• " + L("Tolerancia a la inflación", "סבילות לאינפלציה", "Inflation tolerance") + ": " +
+                     I_TXT[prof.get("I_band") or ("baja" if prof.get("I_intolerant") else "media")][lang])
     mix = prof.get("mix") or {}
     if mix:
         names = {"klatz": L("Tasa fija sin indexar (קל\"צ)", "קבועה לא צמודה (קל\"צ)", "Fixed, unindexed (קל\"צ)"),
