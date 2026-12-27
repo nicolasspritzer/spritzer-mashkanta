@@ -249,7 +249,21 @@ def build(state: dict, phone: str) -> bytes:
                      ["F total", f"{p.get('F')} ({p.get('F_band')})", ""]],
                     [55 * mm, 30 * mm, W - 85 * mm]))
     el.append(Spacer(1, 4))
-    el.append(kv([("Inflación (I)", "NO tolera – sin indexados" if p.get("I_intolerant") else "Tolera"),
+    ip = p.get("I_parts") or {}
+    if ip:
+        el.append(table([["Componente", "Puntos", "Dato"],
+                         ["P10.3 (deuda que crece)", str(ip.get("P10.3")), str(lab(state, "p10_3"))],
+                         ["Horizonte", str(ip.get("horizonte")), LBL["horizon"].get(a.get("horizon"), a.get("horizon", "—"))],
+                         ["Ingreso indexado", str(ip.get("ingreso indexado")), ""],
+                         ["Baja permanente de ingresos", str(ip.get("baja permanente de ingresos")), ""],
+                         ["Jubilación sin ingreso indexado", str(ip.get("jubilación sin ingreso indexado")), ""],
+                         ["I total", f"{p.get('I')} ({p.get('I_band')})",
+                          "tope indexado: " + pct(calc.IDX_CAP.get(p.get("I_band"), 0))]],
+                        [55 * mm, 30 * mm, W - 85 * mm]))
+        el.append(Spacer(1, 4))
+    el.append(kv([("Inflación (I)", (p.get("I_band") or ("baja" if p.get("I_intolerant") else "—")) +
+                   (" – sin indexados" if p.get("I_intolerant") else "")),
+                  ("Probabilidad de salir antes (por F)", pct(calc.EXIT_PROB.get(p.get("F_band"), 0))),
                   ("P10.3", lab(state, "p10_3")), ("Cuota cómoda / máxima", f"{money(a.get('pay_comf'))} / {money(a.get('pay_max'))}"),
                   ("Terminar de pagar a los", a.get("end_age", "—")), ("Amortización preferida", lab(state, "amort"))]))
 
@@ -289,6 +303,18 @@ def build(state: dict, phone: str) -> bytes:
                     "F = probabilidad de prepagar o salir antes). (2) es el más barato entre los que no suben el riesgo de (1) en ningún "
                     "escenario de tasa e inflación ni pasan los límites de cuota del cliente; es el que se le mostró. (3) es un plazo más "
                     "corto que ahorra intereses: se ofrece solo si la cuota más alta le entra cómoda y el perfil lo permite.", "p"))
+        sc = op.get("scen_costs") or {}
+        if sc:
+            hdr = ["Intereses + comisión esperada", "Base", "Baja 1,5", "Baja 2,5", "Suba 1,5", "Suba 2,5", "Esperado"]
+            rws = [hdr]
+            for nm, key in (("Mix por perfil", "perfil"), ("Mix optimizado", "optimizado"), ("Alternativa de plazo", "alternativa")):
+                r_ = sc.get(key)
+                if r_:
+                    rws.append([nm] + [money(r_.get(k)) for k in ("base", "baja", "baja_fuerte", "suba", "extremo", "esperado")])
+            el.append(Spacer(1, 4))
+            el.append(table(rws, [38 * mm] + [(W - 38 * mm) / 6] * 6))
+            el.append(P(f"Costo esperado = 40% base, 20% baja 1,5, 20% suba 1,5, 10% baja 2,5, 10% suba 2,5. En los escenarios de baja se suma "
+                        f"la comisión de salida de los tramos fijos × {pct(op.get('exit_prob', 0))} (probabilidad de salir antes según F).", "p"))
         # comisión de salida de los tramos fijos
         warn = []
         for lbl, mm_ in (("mix optimizado", mix), ("alternativa de plazo", (op.get("shorter") or {}).get("mix") or {})):
