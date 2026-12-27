@@ -71,6 +71,15 @@ X = {
     "tell_us": {"es": "Cuéntanos brevemente qué pasó.", "he": "ספר/י לנו בקצרה מה קרה.", "en": "Briefly tell us what happened."},
     "which": {"es": "¿Cuál y por qué?", "he": "איזה ולמה?", "en": "Which one and why?"},
     "nose_short": {"es": "No sé", "he": "לא יודע/ת", "en": "I don't know"},
+    "hint_nose": {"es": "✍️ Escribe tu respuesta aquí abajo. Si no lo sabes, toca el botón.",
+                  "he": "✍️ כתבו את התשובה כאן למטה. אם לא יודעים, לחצו על הכפתור.",
+                  "en": "✍️ Type your answer below. If you don't know, tap the button."},
+    "hint_opt": {"es": "✍️ Escribe tu respuesta aquí abajo. Si no tienes nada que contar, toca el botón.",
+                 "he": "✍️ כתבו את התשובה כאן למטה. אם אין מה להוסיף, לחצו על הכפתור.",
+                 "en": "✍️ Type your answer below. If there's nothing to add, tap the button."},
+    "hint_algo": {"es": "✍️ Si quieres agregar algo, escríbelo aquí abajo. Si no, toca el botón.",
+                  "he": "✍️ אם תרצו להוסיף משהו, כתבו כאן למטה. אם לא, לחצו על הכפתור.",
+                  "en": "✍️ If you want to add something, type it below. If not, tap the button."},
     "skip_btn": {"es": "No, sigamos", "he": "לא, נמשיך", "en": "No, let's go on"},
     "done_docs_btn": {"es": "Ya los subí todos", "he": "העליתי את כולם", "en": "I uploaded them all"},
     "docs_wait": {"es": "Recibido ✅ ({n} archivos). Cuando termines de subir todo, toca 'Ya los subí todos'.",
@@ -227,7 +236,7 @@ NODES = [
     N("price", "money", "P4.1", cond=is_buy, block=4),
     N("appraisal_has", "choice", "P4.2", codes=["yes", "no"], cond=is_buy, block=4),
     N("appraisal", "money", "appraisal_amt", cond=lambda a, s: A(a, "appraisal_has") == "yes" or A(a, "pb_appr") == "yes", block=4),
-    N("market", "text", "P4.3", cond=lambda a, s: A(a, "op") in ("buy_resale",), block=4, nose=True),
+    N("market", "choice", "P4.3", codes=["below", "inline", "above"], cond=lambda a, s: A(a, "op") in ("buy_resale",), block=4, nose=True),
     N("needed", "money", "P4.6", cond=is_buy, block=4, nose=True),
     N("schedule", "text", "P4.7", cond=op_in("buy_developer"), block=4, nose=True),
     N("project", "text", "P4.8", cond=op_in("buy_developer"), block=4, nose=True),
@@ -601,6 +610,47 @@ def parse_number(t):
     return float(m.group(0).replace(",", ".")) if m else None
 
 
+CONFUSED_WORDS = ("no entiendo", "no entendi", "no entendí", "no comprendo", "que significa", "qué significa", "que quiere decir",
+                  "qué quiere decir", "explica", "explicame", "explícame", "no me queda claro", "no está claro", "no esta claro",
+                  "a que te refieres", "a qué te refieres", "que es eso", "qué es eso", "cómo es", "como es eso",
+                  "לא הבנתי", "לא מבין", "לא מבינה", "מה זה", "מה הכוונה", "תסביר", "תסבירי", "מה זאת אומרת", "לא ברור",
+                  "don't understand", "dont understand", "do not understand", "what does", "what do you mean", "explain",
+                  "not clear", "what is that", "confused", "huh")
+
+
+def is_confused(text, nd):
+    low = (text or "").lower().strip()
+    if any(w in low for w in CONFUSED_WORDS):
+        return True
+    # en preguntas de opciones, una pregunta del cliente ("?") no es una respuesta
+    return nd.kind in ("choice", "multi") and "?" in low
+
+
+HELP = {
+    "P10.1": {"es": "Te explico: parte de la hipoteca suele tener tasa variable o atada a la inflación, así que la cuota puede subir con los años. Quiero saber cuánto aguantaría tu presupuesto si eso pasa. Elige la opción que mejor describa cómo te afectaría.",
+              "he": "אסביר: חלק מהמשכנתא בדרך כלל בריבית משתנה או צמוד למדד, ולכן ההחזר יכול לעלות עם השנים. אני רוצה לדעת כמה התקציב שלכם יכול לספוג אם זה יקרה. בחרו את האפשרות שהכי מתארת איך זה ישפיע עליכם.",
+              "en": "Let me explain: part of a mortgage usually has a variable rate or is linked to inflation, so the payment can rise over the years. I want to know how much your budget could absorb if that happens. Pick the option that best describes how it would affect you."},
+    "P10.2": {"es": "En simple: puedes tomar toda la hipoteca a tasa fija (pagas siempre lo mismo, pero más caro) o un mix (arrancas pagando menos, pero la cuota puede subir o bajar con las tasas). No hay respuesta correcta: depende de si para ti vale más la tranquilidad o pagar menos.",
+              "he": "בפשטות: אפשר לקחת את כל המשכנתא בריבית קבועה (משלמים תמיד אותו סכום, אבל יקר יותר) או תמהיל (מתחילים בתשלום נמוך יותר, אבל ההחזר יכול לעלות או לרדת עם הריביות). אין תשובה נכונה: זה תלוי אם חשוב לכם יותר השקט או לשלם פחות.",
+              "en": "Simply put: you can take the whole mortgage at a fixed rate (you always pay the same, but it costs more) or a mix (you start lower, but the payment can go up or down with rates). There's no right answer: it depends on whether peace of mind or paying less matters more to you."},
+    "P10.3": {"es": "Te explico: parte de las hipotecas en Israel está atada a la inflación (צמוד למדד). Si hay inflación, lo que debes crece aunque pagues todos los meses. A cambio, esos tramos suelen tener cuota más baja. Te pregunto cómo te sentirías si vieras eso en tu estado de cuenta.",
+              "he": "אסביר: חלק מהמשכנתאות בישראל צמוד למדד. כשיש אינפלציה, יתרת החוב גדלה גם אם משלמים כל חודש. בתמורה, במסלולים האלה ההחזר בדרך כלל נמוך יותר. אני שואל איך תרגישו אם תראו את זה בדוח מהבנק.",
+              "en": "Let me explain: part of Israeli mortgages is linked to inflation. If there's inflation, what you owe grows even though you pay every month. In exchange, those tracks usually have a lower payment. I'm asking how you'd feel seeing that on your statement."},
+    "P11.5": {"es": "Son dos formas de devolver el mismo préstamo. Con *cuota fija* pagas lo mismo todos los meses y es más fácil de planificar. Con *cuota que baja* empiezas pagando más, pero como devuelves la deuda más rápido pagas menos intereses en total. Si quieres la cuota inicial más baja, elige cuota fija; si puedes pagar más al principio y prefieres ahorrar, cuota que baja.",
+              "he": "אלה שתי דרכים להחזיר את אותה הלוואה. ב*החזר קבוע* משלמים אותו סכום כל חודש, וקל יותר לתכנן. ב*החזר יורד* מתחילים בתשלום גבוה יותר, אבל כיוון שמחזירים את החוב מהר יותר משלמים פחות ריבית בסך הכול. אם חשוב לכם החזר התחלתי נמוך, בחרו החזר קבוע; אם אפשר לשלם יותר בהתחלה ורוצים לחסוך, החזר יורד.",
+              "en": "These are two ways to repay the same loan. With a *fixed payment* you pay the same every month, which is easier to plan. With a *decreasing payment* you start higher, but because you repay the debt faster you pay less interest in total. If you want the lowest starting payment, choose fixed; if you can pay more at first and want to save, choose decreasing."},
+    "P11.4": {"es": "Con la hipoteca el banco exige dos seguros: de vida (si falta un titular, se cancela la deuda) y de la vivienda (incendio, terremoto). No hace falta contratarlos con el banco y suele salir más barato afuera. Si respondes Sí, te doy el rango de precios del mercado para que compares.",
+              "he": "עם המשכנתא הבנק דורש שני ביטוחים: ביטוח חיים (אם אחד הלווים נפטר, החוב מכוסה) וביטוח מבנה (שריפה, רעידת אדמה). לא חייבים לעשות אותם דרך הבנק, ובחוץ זה בדרך כלל זול יותר. אם תענו כן, אתן לכם טווח מחירי שוק להשוואה.",
+              "en": "With a mortgage the bank requires two insurances: life (if a borrower dies, the debt is covered) and property (fire, earthquake). You don't have to buy them through the bank, and outside it's usually cheaper. If you answer Yes, I'll give you the market price range to compare."},
+    "P11.7": {"es": "Tu banco a veces da mejores condiciones a quien ya tiene cuenta ahí, pero no siempre es el más barato. ¿Prefieres ir directo al más barato, o quedarte en tu banco si la diferencia es poca?",
+              "he": "הבנק שלכם לפעמים נותן תנאים טובים יותר ללקוחות קיימים, אבל הוא לא תמיד הזול ביותר. מעדיפים ללכת ישר לזול ביותר, או להישאר בבנק שלכם אם ההפרש קטן?",
+              "en": "Your own bank sometimes gives better terms to existing customers, but it's not always the cheapest. Would you rather go straight to the cheapest, or stay with your bank if the difference is small?"},
+    "_": {"es": "No hay respuesta correcta o incorrecta: elige lo que más se parezca a tu situación. Si sigue sin quedar claro, responde lo que te parezca y Yeoshua lo revisa contigo en la llamada.",
+          "he": "אין תשובה נכונה או לא נכונה: בחרו את מה שהכי דומה למצב שלכם. אם עדיין לא ברור, ענו מה שנראה לכם ויהושע יעבור על זה איתכם בשיחה.",
+          "en": "There's no right or wrong answer: pick what's closest to your situation. If it's still unclear, answer what seems right and Yeoshua will go over it with you on the call."},
+}
+
+
 NOSE_WORDS = ("no se", "no sé", "nose", "לא יודע", "לא יודעת", "don't know", "dont know", "idk", "prefiero no")
 
 
@@ -677,7 +727,7 @@ def ask(state, nd, key, i):
             return msgs + [wa_text((header + "\n" if header else "") + body)]
         return msgs + [wa_choice(q, opts, ids, lang, header)]
     if nd.kind == "algo":
-        return msgs + [wa_choice(q, [X["algo_mas_skip"][lang]], [f"{nd.id}|skip"], lang, header)]
+        return msgs + [wa_choice(q + "\n\n" + X["hint_algo"][lang], [X["algo_mas_skip"][lang]], [f"{nd.id}|skip"], lang, header)]
     if nd.kind == "docs":
         lst = doc_list(state, core=nd.id == "docs_core")
         q, _ = tx(nd.text, lang, lista="\n" + "\n".join("• " + d for d in lst) + "\n")
@@ -692,6 +742,7 @@ def ask(state, nd, key, i):
         return msgs + [wa_text(q)]
     if nd.nose or nd.optional:
         lbl = X["nose_short"][lang] if nd.nose else X["skip_btn"][lang]
+        q = q + "\n\n" + X["hint_nose" if nd.nose else "hint_opt"][lang]
         return msgs + [wa_choice(q, [lbl[:20]], [f"{nd.id}|no_se" if nd.nose else f"{nd.id}|skip"], lang, header)]
     return msgs + [wa_text((f"*{header}*\n" if header else "") + q)]
 
@@ -812,6 +863,15 @@ def step(state, msg):
                                                   [f"{nd.id}|done"], lang)], "events": events, "done": False}
         if not text and not rid:
             out.append(wa_text(tx("G.recibido", lang)[0]))
+
+    # el cliente no entiende la pregunta: explicamos y volvemos a preguntar
+    if state.get("pending") and text and not rid and not state.get("conf"):
+        nd, key, i = next_node(state)
+        if nd and key == state["pending"] and is_confused(text, nd):
+            events.append({"type": "note", "text": f"El cliente no entendió la pregunta {nd.text}: \"{text}\""})
+            h = HELP.get(nd.text, HELP["_"])
+            return state, {"messages": out + [wa_text("💡 " + h[lang])] + ask(state, nd, key, i),
+                           "events": events, "done": False}
 
     # interpretar respuesta a la pregunta pendiente
     if state.get("pending") and (text or rid) and low not in CMD_RESTART:
