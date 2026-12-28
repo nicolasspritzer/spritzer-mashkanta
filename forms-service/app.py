@@ -355,7 +355,9 @@ async def bot_step(req: Request):
     if alert or contract_b64:
         _post_hook({"key": os.environ.get("FORMS_KEY", ""), "phone": phone, "lang": state.get("lang") or "es",
                     "name": (contract_name or "").replace(".pdf", ""), "alert": alert.strip(), "contract_b64": contract_b64,
-                    "contract_name": contract_name, "actions": json.loads(contract_json)["a"] if contract_json else []})
+                    "contract_name": contract_name, "actions": json.loads(contract_json)["a"] if contract_json else [],
+                    "borrowers": [{k: b.get(k, "") for k in ("name", "tz", "email", "address", "phone")}
+                                  for b in ((state.get("k") or {}).get("b") or [])] if contract_b64 else []})
     return {"lang": state.get("lang") or "es", "alert": alert.strip(), "contract_b64": contract_b64, "contract_name": contract_name, "contract_json": contract_json,
             "report_b64": report_b64, "report_name": f"Informe_{(state['a'].get('name') or 'cliente').replace(' ', '_')}_{phone}.pdf" if report_b64 else "",
             "extract": any(e["type"] == "extract" for e in out["events"]), "s1_json": s1 if notify else "","state_json": json.dumps(state, ensure_ascii=False), "messages": msgs, "n": len(msgs),
@@ -454,6 +456,28 @@ async def contract_test(req: Request):
                 "contract_b64": base64.b64encode(contract.build(d)).decode(),
                 "actions": [{"recipient_email": email, "recipient_name": "Cliente de prueba", "action_type": "SIGN", "signing_order": 1}]})
     return {"ok": True}
+
+
+@app.post("/ficha")
+async def ficha_pdf(req: Request):
+    """Ficha en hebreo para presentar al banco. JSON: {"bank": "leumi", "state": "<state_json del bot>", "code": "c-..."}"""
+    _check(req)
+    d = await req.json()
+    import ficha
+    st = d.get("state") or {}
+    if isinstance(st, str):
+        try:
+            st = json.loads(st) if st.strip() else {}
+        except ValueError:
+            st = {}
+    if not st.get("profile"):
+        try:
+            st["profile"] = bot_engine.profile(st)
+        except Exception:
+            st["profile"] = {}
+    pdf = ficha.build(st, (d.get("bank") or "").strip().lower(), (d.get("code") or "").strip())
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="Ficha_{d.get("bank", "banco")}.pdf"'})
 
 
 @app.post("/admin/wa_photo")
