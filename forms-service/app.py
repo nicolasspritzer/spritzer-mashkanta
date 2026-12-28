@@ -331,7 +331,13 @@ async def bot_step(req: Request):
             p, a = ev.get("profile") or {}, ev.get("answers") or {}
             alert += ("🧪 PRUEBA · " if state.get("test") else "") + (f"📋 Cuestionario completo: {a.get('name') or ''} ({phone}) · {a.get('op') or a.get('need') or ''} · "
                       f"préstamo ~{p.get('loan')} a {p.get('years')} años · cuota ~{p.get('payment')} · "
-                      f"{len(p.get('flags') or [])} alerta(s). El informe PDF queda en su carpeta de Drive.\n")
+                      f"{len(p.get('problems') or p.get('flags') or [])} problema(s) para revisar. El informe PDF queda en su carpeta de Drive.\n")
+            try:
+                lk = bot_engine.calc_link(state, p)
+                if lk:
+                    alert += f"🧮 Calculadora con sus datos: {lk}\n"
+            except Exception:
+                pass
         if ev["type"] == "note" and state.get("done"):
             alert += f"💬 {state['a'].get('name') or ''} ({phone}): {ev.get('text')}\n"
         if ev["type"] == "contract":
