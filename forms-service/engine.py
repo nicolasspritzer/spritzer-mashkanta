@@ -640,7 +640,7 @@ def calc_code(state, prof):
             num(A(a, "loans")) + num(A(a, "fixed")), num(A(a, "pay_comf")), num(A(a, "pay_max")),
             round(((prof.get("max") or {}).get("ltv") or 0.75) * 100)] + pcts
     tel = re.sub(r"\D", "", state.get("phone") or "")
-    return "c-" + (tel + "-" if tel else "") + "-".join(str(int(round(v or 0))) for v in vals) + ("-e" if A(a, "amort") == "equal" else "-s")
+    return "c-" + (tel + "-" if tel else "") + "-".join(str(int(round(v or 0))) for v in vals) + ("-e" if A(a, "amort") == "equal" else "-s") + "-" + (state.get("lang") or "es")
 
 
 def calc_link(state, prof):
