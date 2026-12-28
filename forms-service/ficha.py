@@ -62,6 +62,8 @@ def parse_code(code):
     if not code or not code.startswith("c-"):
         return None
     parts = code.split("-")
+    if parts[-1] in ("es", "he", "en"):
+        parts = parts[:-1]
     amort = parts[-1]
     nums = [int(x) for x in parts[1:-1] if x.isdigit()]
     if len(nums) == 15:
