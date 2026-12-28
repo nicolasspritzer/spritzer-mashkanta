@@ -267,6 +267,18 @@ def build(state: dict, phone: str) -> bytes:
                   ("P10.3", lab(state, "p10_3")), ("Cuota cómoda / máxima", f"{money(a.get('pay_comf'))} / {money(a.get('pay_max'))}"),
                   ("Terminar de pagar a los", a.get("end_age", "—")), ("Amortización preferida", lab(state, "amort"))]))
 
+    br = p.get("bridge")
+    if br:
+        el.append(P("Préstamo puente (solo intereses / בלון)", "h2"))
+        el.append(kv([("Monto", money(p.get("loan"))), ("Tasa estimada", f"{br['rate']:.2f}% (פריים + 1)"),
+                      ("Intereses por mes", money(br["monthly_interest"])), ("Plazo estimado", f"{br['months']} meses"),
+                      ("Intereses totales del plazo", money(br["total_interest"])),
+                      ("Estado de la venta", {"contract": "vendida con contrato", "for_sale": "a la venta", "not_yet": "todavía no está a la venta"}.get(br["status"], br["status"] or "—"))]))
+        el.append(P("El capital se devuelve con la venta de la otra propiedad. El mix de abajo es solo de referencia "
+                    "por si una parte queda como hipoteca permanente después de vender.", "small"))
+    if a.get("op") == "reverse":
+        el.append(P("Hipoteca inversa: no hay cuota mensual. El mix y las cuotas de abajo no aplican; "
+                    "el monto sale del valor y la edad del titular más joven.", "small"))
     # Mix
     el.append(P("4. Mix teórico y cuotas", "h2"))
     names = {"klatz": "Fija sin indexar (Kalatz)", "katz": "Fija indexada (Katz)", "prime": "Prime", "var5": "Variable cada 5 sin indexar"}
