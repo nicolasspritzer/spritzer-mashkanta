@@ -178,6 +178,16 @@ def build(state: dict, phone: str) -> bytes:
                             ("LINEAFTER", (0, 0), (-2, -1), 0.5, colors.white)]))
     el.append(kt)
 
+    # calculadora de la llamada con los datos del cliente
+    try:
+        ccode = engine.calc_code(state, p)
+    except Exception:
+        ccode = ""
+    if ccode:
+        el.append(Spacer(1, 4))
+        lk = f"{engine.CALC_URL}#{ccode}"
+        el.append(Paragraph(f'<b>Calculadora para la llamada:</b> <a href="{lk}" color="#0b5cad"><u>abrir con los datos de este cliente</u></a> · código: {ccode}', ST["small"]))
+
     # perfil en palabras
     if p.get("T_band"):
         el.append(Spacer(1, 4))
