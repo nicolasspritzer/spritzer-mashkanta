@@ -170,7 +170,7 @@ def build(state: dict, phone: str) -> bytes:
 
     # KPIs
     kp = [("Préstamo estimado", money(loan)), ("Tope", money(mx.get("max"))), ("Cuota inicial", money(p.get("payment"))),
-          ("Perfil T / F", f"{p.get('T')} / {p.get('F')}")]
+          ("Préstamo / valor", pct(p.get("ltv_actual")))]
     kt = Table([[Paragraph(t(v), ST["kpi"]) for _, v in kp], [Paragraph(t(k), ST["kpil"]) for k, _ in kp]],
                colWidths=[W / 4] * 4)
     kt.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), LIGHT), ("LEFTPADDING", (0, 0), (-1, -1), 8),
@@ -178,12 +178,30 @@ def build(state: dict, phone: str) -> bytes:
                             ("LINEAFTER", (0, 0), (-2, -1), 0.5, colors.white)]))
     el.append(kt)
 
-    flags = p.get("flags") or []
-    if flags:
-        el.append(Spacer(1, 6))
-        ft = Table([[P("Alertas para la llamada", "cellb")]] + [[P("• " + f, "cell")] for f in flags], colWidths=[W])
-        ft.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), AMBER), ("LEFTPADDING", (0, 0), (-1, -1), 8)]))
-        el.append(ft)
+    # perfil en palabras
+    if p.get("T_band"):
+        el.append(Spacer(1, 4))
+        el.append(kv([("Tolerancia a cambios en la cuota", f"{p.get('T_band')} ({p.get('T')} de 12)"),
+                      ("Flexibilidad (salir o prepagar antes)", f"{p.get('F_band')} ({p.get('F')} de 12)"),
+                      ("Tolerancia a la inflación", f"{p.get('I_band')} ({p.get('I')} de 12)")]))
+
+    # problemas y cómo resolverlos
+    probs = p.get("problems")
+    if probs is None:
+        try:
+            probs = engine.diagnostics(state, p)
+        except Exception:
+            probs = []
+    el.append(P("Problemas detectados y cómo resolverlos", "h2"))
+    if not probs:
+        el.append(P("No se detectaron problemas en el cuestionario.", "p"))
+    for k, pr in enumerate(probs, 1):
+        rows = [[P(f"{k}. {pr['title']}", "cellb")], [P(pr["detail"], "cell")]]
+        rows += [[P(f"Paso {j}: {st}", "cell")] for j, st in enumerate(pr["steps"], 1)]
+        tb = Table(rows, colWidths=[W])
+        tb.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), AMBER), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                                ("LINEBELOW", (0, -1), (-1, -1), 0.5, colors.lightgrey)]))
+        el.append(KeepTogether([tb, Spacer(1, 4)]))
 
     # Operación y tope
     el.append(P("1. Operación y tope de financiación", "h2"))
@@ -230,7 +248,8 @@ def build(state: dict, phone: str) -> bytes:
                   ("Historial", f"{lab(state, 'history')} {a.get('history_det', '')} · rechazos {lab(state, 'rejected')} {a.get('rejected_det', '')}")]))
 
     # Perfil
-    el.append(P("3. Perfil de riesgo (motor v2)", "h2"))
+    el.append(P("3. Perfil de riesgo", "h2"))
+    el.append(P("Tolerancia a cambios en la cuota", "cellb"))
     tp = p.get("T_parts") or {}
     fp = p.get("F_parts") or {}
     el.append(table([["Componente", "Puntos", "Dato"],
@@ -239,31 +258,33 @@ def build(state: dict, phone: str) -> bytes:
                      ["P10.2 (fija vs mix)", str(tp.get("P10.2")), str(lab(state, "p10_2"))],
                      ["Estabilidad", str(tp.get("estabilidad")), "calculada de contrato y antigüedad"],
                      ["Baja de ingresos", str(tp.get("baja de ingresos")), f"{lab(state, 'inc_drop')} {a.get('drop_amt', '')} {lab(state, 'drop_kind')}"],
-                     [f"T total", f"{p.get('T')} ({p.get('T_band')})", "0-4 baja · 5-8 media · 9-12 alta"]],
+                     ["Total", f"{p.get('T')} ({p.get('T_band')})", "0-4 baja · 5-8 media · 9-12 alta · define cuánto fijo lleva el mix"]],
                     [55 * mm, 30 * mm, W - 85 * mm]))
     el.append(Spacer(1, 4))
+    el.append(P("Flexibilidad (probabilidad de salir o prepagar antes)", "cellb"))
     el.append(table([["Componente", "Puntos", "Dato"],
                      ["Horizonte", str(fp.get("horizonte")), LBL["horizon"].get(a.get("horizon"), a.get("horizon", "—"))],
                      ["Plata esperada", str(round(fp.get("plata esperada", 0), 2)), f"{money(a.get('em_amount'))} · {lab(state, 'em_cert')} · {lab(state, 'em_when')}"],
                      ["Prepago × capacidad", str(fp.get("prepago")), f"{lab(state, 'prepay')} · excedente {pct(p.get('surplus_ratio'))} del ingreso"],
-                     ["F total", f"{p.get('F')} ({p.get('F_band')})", ""]],
+                     ["Total", f"{p.get('F')} ({p.get('F_band')})", "define cuánto pesa la comisión de salida de la parte fija"]],
                     [55 * mm, 30 * mm, W - 85 * mm]))
     el.append(Spacer(1, 4))
     ip = p.get("I_parts") or {}
     if ip:
+        el.append(P("Tolerancia a la inflación", "cellb"))
         el.append(table([["Componente", "Puntos", "Dato"],
                          ["P10.3 (deuda que crece)", str(ip.get("P10.3")), str(lab(state, "p10_3"))],
                          ["Horizonte", str(ip.get("horizonte")), LBL["horizon"].get(a.get("horizon"), a.get("horizon", "—"))],
                          ["Ingreso indexado", str(ip.get("ingreso indexado")), ""],
                          ["Baja permanente de ingresos", str(ip.get("baja permanente de ingresos")), ""],
                          ["Jubilación sin ingreso indexado", str(ip.get("jubilación sin ingreso indexado")), ""],
-                         ["I total", f"{p.get('I')} ({p.get('I_band')})",
+                         ["Total", f"{p.get('I')} ({p.get('I_band')})",
                           "tope indexado: " + pct(calc.IDX_CAP.get(p.get("I_band"), 0))]],
                         [55 * mm, 30 * mm, W - 85 * mm]))
         el.append(Spacer(1, 4))
-    el.append(kv([("Inflación (I)", (p.get("I_band") or ("baja" if p.get("I_intolerant") else "—")) +
+    el.append(kv([("Tolerancia a la inflación", (p.get("I_band") or ("baja" if p.get("I_intolerant") else "—")) +
                    (" – sin indexados" if p.get("I_intolerant") else "")),
-                  ("Probabilidad de salir antes (por F)", pct(calc.EXIT_PROB.get(p.get("F_band"), 0))),
+                  ("Probabilidad de salir antes (por flexibilidad)", pct(calc.EXIT_PROB.get(p.get("F_band"), 0))),
                   ("P10.3", lab(state, "p10_3")), ("Cuota cómoda / máxima", f"{money(a.get('pay_comf'))} / {money(a.get('pay_max'))}"),
                   ("Terminar de pagar a los", a.get("end_age", "—")), ("Amortización preferida", lab(state, "amort"))]))
 
@@ -311,8 +332,8 @@ def build(state: dict, phone: str) -> bytes:
             sh = op["shorter"]
             rows.append(("3) Alternativa de plazo (solo para ti)", f"{sh['years']} años: {fmtm(sh['mix'])}, cuota {money(sh['payment'])}, ~{money(sh['saving_vs_best'])} menos de intereses"))
         el.append(kv(rows))
-        el.append(P("Cómo leerlo: (1) es el mix que sale de las reglas según el perfil de riesgo (T = tolerancia a cambios en la cuota, "
-                    "F = probabilidad de prepagar o salir antes). (2) es el más barato entre los que no suben el riesgo de (1) en ningún "
+        el.append(P("Cómo leerlo: (1) es el mix que sale de las reglas según el perfil (tolerancia a cambios en la cuota, "
+                    "flexibilidad para salir o prepagar antes y tolerancia a la inflación). (2) es el más barato entre los que no suben el riesgo de (1) en ningún "
                     "escenario de tasa e inflación ni pasan los límites de cuota del cliente; es el que se le mostró. (3) es un plazo más "
                     "corto que ahorra intereses: se ofrece solo si la cuota más alta le entra cómoda y el perfil lo permite.", "p"))
         sc = op.get("scen_costs") or {}
@@ -346,7 +367,7 @@ def build(state: dict, phone: str) -> bytes:
                             f"la comisión de cancelación (עמלת היוון) sería ~{money(fee)} sobre un saldo fijo de ~{money(bal5)}")
         if warn:
             fband = p.get("F_band")
-            extra = " Su flexibilidad (F) es " + (fband or "—") + (": riesgo real, revisarlo en la llamada." if fband in ("media", "alta") else ": riesgo bajo, pero explicárselo igual.")
+            extra = " Su flexibilidad es " + (fband or "—") + (": riesgo real, revisarlo en la llamada." if fband in ("media", "alta") else ": riesgo bajo, pero explicárselo igual.")
             el.append(P("Atención – comisión de salida de los tramos fijos — " + "; ".join(warn) + "." + extra
                         + " Prime y variable cada 5 (en su fecha) no tienen esta comisión.", "p"))
     if p.get("notes"):
