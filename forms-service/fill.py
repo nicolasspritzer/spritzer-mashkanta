@@ -258,7 +258,15 @@ def _vis(s: str) -> str:
     return get_display(s)
 
 
-def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True) -> bytes:
+def _zs_tag(c, x, top, text, size=13):
+    """Etiqueta de Zoho Sign (texto blanco invisible): Zoho la convierte en campo de firma."""
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica", size)
+    c.drawString(x - 30, H - top + 1, text)
+    c.setFillColorRGB(0, 0, 0)
+
+
+def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True, digital: dict | None = None) -> bytes:
     """Devuelve el PDF del formulario `form` con los datos escritos encima.
     marks=True agrega etiquetas de dónde firmar (cliente en rojo, asesor en azul)."""
     if form not in SPEC:
@@ -284,6 +292,9 @@ def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True) -> b
                 kind = op[0]
                 if kind == "sig":
                     if op[4] == "adv" and adv_sign and form in STAMP_FORMS and _stamp_signature(c, op[2], op[3]):
+                        continue
+                    if digital and digital.get(op[4]):
+                        _zs_tag(c, op[2], op[3], "{{Signature:Recipient%d}}" % digital[op[4]])
                         continue
                     _marker(c, op[2], op[3], op[4], two)
                     continue
@@ -363,7 +374,7 @@ COVER_TEXT = {
         "title": "Formularios de autorización para el asesor hipotecario",
         "for": "Para: {name}",
         "date": "Fecha: {date}",
-        "what": "Este archivo contiene {n} formularios de {b} bancos ({s} firmas). Los datos ya están completados: revisalos y corregí si hace falta.",
+        "what": "Este archivo contiene {n} formularios de {b} bancos ({s} firmas). Los datos ya están completados: revísalos y corrige si hace falta.",
         "steps": [
             "Imprimir todo el archivo.",
             "Firmar en cada lugar marcado en rojo \"חתימה\" ({s} lugares). La etiqueta roja dice quién firma: חתימה 1 = {n1}, חתימה 2 = {n2}.",
@@ -390,9 +401,24 @@ COVER_TEXT = {
 }
 
 
-def _cover(lang: str, name1: str, name2: str, rows: list, n_forms: int, n_banks: int, n_sigs: int, date: str) -> bytes:
+DIGITAL_STEPS = {
+    "he": ["לבדוק שהפרטים נכונים.", "ללחוץ על כל שדה \"חתימה\" ולחתום מהנייד ({s} מקומות). כל לווה מקבל את הקישור שלו במייל.",
+           "אחרי שכולם חותמים, היועץ חותם ומגיש לבנקים. אין צורך להדפיס או לצלם.",
+           "לשלוח בוואטסאפ צילום תעודת זהות + ספח של כל לווה, אם עוד לא נשלח."],
+    "es": ["Revisar que los datos estén bien.", "Tocar cada campo \"Firma\" y firmar desde el celular ({s} lugares). Cada titular recibe su propio link por mail.",
+           "Cuando firman todos, firma el asesor y presenta a los bancos. No hace falta imprimir ni sacar fotos.",
+           "Mandar por WhatsApp foto de la תעודת זהות + ספח de cada titular, si todavía no la mandaron."],
+    "en": ["Check that the details are correct.", "Tap each \"Signature\" field and sign on your phone ({s} places). Each borrower gets their own link by email.",
+           "Once everyone signs, the advisor signs and submits to the banks. No printing or photos needed.",
+           "Send a photo of each borrower's ID card + ספח on WhatsApp, if you haven't yet."],
+}
+
+
+def _cover(lang: str, name1: str, name2: str, rows: list, n_forms: int, n_banks: int, n_sigs: int, date: str, digital: bool = False) -> bytes:
     """Carátula A4. rows = [(idx, bank_label, form_label, 'p-q', firmas), ...]"""
-    t = COVER_TEXT.get(lang, COVER_TEXT["he"])
+    t = dict(COVER_TEXT.get(lang, COVER_TEXT["he"]))
+    if digital:
+        t["steps"] = DIGITAL_STEPS.get(lang, DIGITAL_STEPS["he"])
     rtl = lang == "he"
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(595.0, H))
@@ -460,7 +486,7 @@ def _cover(lang: str, name1: str, name2: str, rows: list, n_forms: int, n_banks:
     return buf.getvalue()
 
 
-def pack(banks: list, data: dict, lang: str = "he", date: str = "") -> bytes:
+def pack(banks: list, data: dict, lang: str = "he", date: str = "", digital: bool = False) -> bytes:
     """Un solo PDF: carátula + todos los formularios de los bancos indicados, con marcas de firma."""
     banks = [b for b in (banks or []) if b in BANKS] or list(DEFAULT_BANKS)
     lang = lang if lang in COVER_TEXT else "he"
@@ -478,7 +504,11 @@ def pack(banks: list, data: dict, lang: str = "he", date: str = "") -> bytes:
                            "c1_email": data.get("c2_email", ""), "c1_address": data.get("c2_address", ""), "c2_name": ""})
                 copies = [dict(data, c2_name=""), d2]   # ejemplar por persona, sin marca "2"
             for ci, d in enumerate(copies):
-                pdf = fill(form, d, marks=True)
+                dg = None
+                if digital:
+                    adv_rec = 3 if two else 2
+                    dg = {"c1": 2 if ci == 1 else 1, "c2": 2, "adv": adv_rec}
+                pdf = fill(form, d, marks=True, digital=dg)
                 n = len(PdfReader(io.BytesIO(pdf)).pages)
                 idx += 1
                 kind = "hasmaja" if form.endswith("hasmaja") else "netunei"
@@ -491,7 +521,7 @@ def pack(banks: list, data: dict, lang: str = "he", date: str = "") -> bytes:
                 rows.append((idx, bank_label, form_label, f"{page}-{page + n - 1}" if n > 1 else str(page), sigs))
                 parts.append(pdf)
                 page += n
-    cover = _cover(lang, data.get("c1_name", ""), data.get("c2_name", "") if two else "", rows, idx, len(banks), total_sigs, date)
+    cover = _cover(lang, data.get("c1_name", ""), data.get("c2_name", "") if two else "", rows, idx, len(banks), total_sigs, date, digital)
     for pdf in [cover] + parts:
         writer.append(PdfReader(io.BytesIO(pdf)))
     out = io.BytesIO(); writer.write(out)
@@ -511,4 +541,30 @@ def advisor_guide(banks: list, two: bool = False) -> list:
                     if who == "adv" and form not in STAMP_FORMS:
                         out.append((page + pg - 1, b, form, pg))
                 page += n
+    return out
+
+
+def pack_ranges(banks: list, two: bool) -> list:
+    """[(bank, primera_página, última_página)] dentro del pack (la carátula es la página 1)."""
+    banks = [b for b in (banks or []) if b in BANKS] or list(DEFAULT_BANKS)
+    out, page = [], 2
+    for b in banks:
+        start = page
+        for form in BANKS[b]:
+            n = len(PdfReader(os.path.join(TEMPLATES, f"{form}.pdf")).pages)
+            page += n * (2 if (two and form in PER_PERSON) else 1)
+        out.append((b, start, page - 1))
+    return out
+
+
+def split_signed(pdf: bytes, banks: list, two: bool) -> list:
+    """Separa el pack firmado en un PDF por banco: [(nombre, bytes)]. Si Zoho agregó un certificado al final, se ignora."""
+    rd = PdfReader(io.BytesIO(pdf))
+    out = []
+    for b, a, z in pack_ranges(banks, two):
+        w = PdfWriter()
+        for i in range(a - 1, min(z, len(rd.pages))):
+            w.add_page(rd.pages[i])
+        buf = io.BytesIO(); w.write(buf)
+        out.append((f"firma_{b}.pdf", buf.getvalue()))
     return out
