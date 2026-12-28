@@ -255,7 +255,7 @@ NODES = [
     N("cash_out", "text", "PB1.2", cond=lambda a, s: "cash_out" in (A(a, "refi_goal") or []), block=4),
     N("arrears", "choice", "PB1.3", codes=["no", "yes"], cond=op_in("refi"), block=4),
     N("inc_change", "choice", "PB1.4", codes=["up", "same", "down"], cond=op_in("refi"), block=4),
-    N("ap_amount", "money", "ap_amount", cond=op_in("any_purpose", "bridge"), block=4),
+    N("ap_amount", "money", "ap_amount", cond=op_in("any_purpose"), block=4),
     N("ap_purpose", "choice", "ap_purpose", codes=["renovation", "debts", "family", "business", "other"],
       opts_key="ap_purpose_opts", cond=op_in("any_purpose"), block=4),
     N("rv_mode", "choice", "PB3.2", codes=["lump", "monthly", "mixed"], cond=op_in("reverse"), block=4),
@@ -426,6 +426,23 @@ def num(v):
     return float(v) if isinstance(v, (int, float)) else 0.0
 
 
+REVERSE_LTV = ((80, 0.35), (75, 0.30), (70, 0.25), (65, 0.20), (60, 0.15))
+
+
+def reverse_ltv(age):
+    for a_min, ltv in REVERSE_LTV:
+        if age >= a_min:
+            return ltv
+    return 0.0
+
+
+def reverse_amount(state):
+    """Hipoteca inversa: el monto depende de la edad del titular más joven y del valor de la propiedad."""
+    a, s = state["a"], ctx(state)
+    ages = [v for v in s["_all"]("age") if v]
+    return round(num(A(a, "value")) * reverse_ltv(min(ages) if ages else 0))
+
+
 def loan_amount(state):
     a, s = state["a"], ctx(state)
     case = build_case(a, s)
@@ -434,7 +451,9 @@ def loan_amount(state):
         amt = num(A(a, "ap_amount")) or num(A(a, "needed"))
     elif op == "refi":
         amt = num(A(a, "liens"))
-    elif op in ("any_purpose", "reverse"):
+    elif op == "reverse":
+        return max(reverse_amount(state), 0), case, {"max": 0, "years": 0}
+    elif op == "any_purpose":
         amt = num(A(a, "ap_amount")) or 0.3 * num(A(a, "value"))
     else:
         amt = num(A(a, "needed"))
@@ -1269,6 +1288,29 @@ def client_summary(state, prof):
     lines.append("• " + L("Otros compromisos mensuales", "התחייבויות חודשיות אחרות", "Other monthly commitments") + f": {fmt(other)} ₪")
     if num(A(a, "equity")):
         lines.append("• " + L("Capital propio", "הון עצמי", "Equity") + f": {fmt(A(a, 'equity'))} ₪")
+    if A(a, "op") == "reverse":
+        ages = [v for v in s["_all"]("age") if v]
+        young = min(ages) if ages else 0
+        amt = reverse_amount(state)
+        lines.append("")
+        lines.append(L("*Tu hipoteca inversa*", "*המשכנתא ההפוכה שלך*", "*Your reverse mortgage*"))
+        if amt:
+            lines.append("• " + L("Monto estimado que podrías recibir", "סכום משוער שתוכלו לקבל", "Estimated amount you could receive") +
+                         f": ~{fmt(amt)} ₪ ({round(reverse_ltv(young) * 100)}% " + L("del valor, según la edad del titular más joven", "מהשווי, לפי גיל הלווה הצעיר", "of the value, based on the youngest borrower's age") + ")")
+        else:
+            lines.append("• " + L("La hipoteca inversa es para mayores de 60: con las edades que nos diste no aplica todavía.",
+                                  "משכנתא הפוכה מיועדת לבני 60 ומעלה: לפי הגילים שמסרתם היא עדיין לא רלוונטית.",
+                                  "Reverse mortgages are for people over 60: with the ages you gave, it doesn't apply yet."))
+        lines.append("• " + L("No hay cuota mensual: los intereses se suman a la deuda y todo se paga al vender la propiedad o desde la herencia.",
+                              "אין החזר חודשי: הריבית מצטרפת לחוב, והכול נפרע במכירת הנכס או מהעיזבון.",
+                              "There's no monthly payment: interest is added to the debt, and everything is repaid when the property is sold or from the estate."))
+        lines.append("• " + L("Se puede recibir todo junto, en pagos mensuales o combinado. Yeoshua compara las ofertas de los bancos y aseguradoras que lo ofrecen.",
+                              "אפשר לקבל הכול בבת אחת, בתשלומים חודשיים או בשילוב. יהושע ישווה בין ההצעות של הבנקים וחברות הביטוח שמציעים את זה.",
+                              "You can receive it all at once, monthly, or a mix. Yeoshua compares offers from the banks and insurers that provide it."))
+        lines.append("")
+        lines.append(L("Yeoshua te contacta dentro de las próximas 24-48 horas.", "יהושע ייצור איתך קשר תוך 24-48 שעות.",
+                       "Yeoshua will contact you within 24-48 hours."))
+        return "\n".join(lines)
     if prof.get("loan"):
         lines.append("• " + L("Préstamo estimado", "הלוואה משוערת", "Estimated loan") + f": ~{fmt(prof['loan'])} ₪ · {prof.get('years')} " + X["years_unit"][lang])
     lines.append("")
