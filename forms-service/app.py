@@ -90,6 +90,44 @@ async def pack_body(req: Request):
                              "X-Advisor-Pages": adv_pages})
 
 
+@app.post("/pack_sign")
+async def pack_sign(req: Request):
+    """Como /pack pero para firma digital en Zoho Sign: etiquetas de firma en vez de marcas rojas.
+    Devuelve JSON {pdf_b64, actions, request_name, two}. Firmantes: titular(es) y después el asesor."""
+    _check(req)
+    import base64
+    data = await req.json()
+    banks = data.pop("banks", None) or []
+    if isinstance(banks, str):
+        banks = [b.strip() for b in banks.replace(";", ",").replace(" ", ",").split(",") if b.strip()]
+    lang = data.pop("lang", "he") or "he"
+    date = data.pop("date", "") or ""
+    data = {k: (v if isinstance(v, str) else str(v or "")) for k, v in data.items()}
+    two = bool((data.get("c2_name") or "").strip())
+    pdf = fill.pack(banks, data, lang, date, digital=True)
+    acts = [{"recipient_name": data.get("c1_name", ""), "recipient_email": data.get("c1_email", ""), "action_type": "SIGN", "signing_order": 1}]
+    if two:
+        acts.append({"recipient_name": data.get("c2_name", ""), "recipient_email": data.get("c2_email") or data.get("c1_email", ""),
+                     "action_type": "SIGN", "signing_order": 2})
+    acts.append({"recipient_name": fill.ADVISOR["adv_name"], "recipient_email": fill.ADVISOR["adv_email"], "action_type": "SIGN",
+                 "signing_order": len(acts) + 1})
+    names = data.get("c1_name", "") + (" ו" + data.get("c2_name", "") if two else "")
+    return {"pdf_b64": base64.b64encode(pdf).decode(), "actions": acts, "two": two,
+            "request_name": f"טפסי הרשאה לבנקים – {names}", "file_name": f"Formularios_bancos_{data.get('c1_phone', '')}.pdf"}
+
+
+@app.post("/split")
+async def split(req: Request, file: UploadFile = File(...)):
+    """Separa el pack firmado en un PDF por banco. Form: file, banks, two (1/0). Devuelve {files: [{name, b64}]}."""
+    _check(req)
+    import base64
+    f = await req.form()
+    banks = [b for b in (f.get("banks") or "").replace(";", ",").replace(" ", ",").split(",") if b]
+    two = str(f.get("two") or "").lower() in ("1", "true", "yes", "si")
+    parts = fill.split_signed(await file.read(), banks, two)
+    return {"files": [{"name": n, "b64": base64.b64encode(b).decode()} for n, b in parts], "n": len(parts)}
+
+
 @app.get("/preview/{form}")
 def preview(form: str, req: Request):
     _check(req)
