@@ -335,7 +335,7 @@ NODES = [
     # bloque 11
     N("pay_comf", "money", "pay_comf", block=11, cond=no_reverse),
     N("pay_max", "money", "pay_max", block=11, cond=no_reverse),
-    N("end_age", "number", "P11.2", block=11, nose=True),
+    N("end_age", "number", "P11.2", block=11, nose=True, cond=no_reverse),
     N("banks_pref", "text", "P11.3", block=11, nose=True),
     N("insurance", "choice", "P11.4", codes=["yes", "no", "have"], block=11),
     N("smoker", "choice", "P11.4b", codes=["no", "yes"], per=True, block=11,
@@ -441,6 +441,20 @@ def reverse_amount(state):
     a, s = state["a"], ctx(state)
     ages = [v for v in s["_all"]("age") if v]
     return round(num(A(a, "value")) * reverse_ltv(min(ages) if ages else 0))
+
+
+BRIDGE_MONTHS = {"contract": 12, "for_sale": 18, "not_yet": 24}
+BRIDGE_SPREAD = 1.0   # puente: aprox. פריים + 1 (rango típico +0,5 a +2)
+
+
+def bridge_info(state, amount):
+    """Préstamo puente: solo intereses (בלון) hasta vender la otra propiedad; el capital se devuelve con la venta."""
+    a = state["a"]
+    months = BRIDGE_MONTHS.get(A(a, "br_sold") or "", 24)
+    rate = calc.PARAMS["prime"] + BRIDGE_SPREAD
+    monthly = round(amount * rate / 100 / 12)
+    return {"months": months, "rate": round(rate, 2), "monthly_interest": monthly,
+            "total_interest": monthly * months, "status": A(a, "br_sold") or ""}
 
 
 def loan_amount(state):
@@ -587,10 +601,21 @@ def profile(state):
                             f"(−{hint['rate_drop']}% de tasa, ahorro ~{int(hint['saving_total']):,} en intereses)")
     if A(a, "history") == "yes" or A(a, "rejected") == "yes":
         mix["flags"].append("historial crediticio o rechazo previo: pedir el dirug ashrai (BDI) antes de presentar")
+    if A(a, "op") == "reverse":
+        mix["flags"] = [f for f in mix["flags"] if not f.startswith(("la cuota base", "no pasa las pruebas"))]
+    bridge = None
+    if A(a, "op") == "bridge":
+        bridge = bridge_info(state, amt)
+        mix["flags"] = [f for f in mix["flags"] if not f.startswith(("la cuota base", "no pasa las pruebas"))]
+        comf = num(A(a, "pay_comf"))
+        if comf and bridge["monthly_interest"] > comf:
+            mix["flags"].append(f"puente: los intereses mensuales (~{bridge['monthly_interest']:,} ₪) superan la cuota cómoda ({int(comf):,} ₪)")
+        if bridge["status"] == "not_yet":
+            mix["flags"].append("puente: la otra propiedad todavía no está a la venta; el banco puede pedir plazo o garantía extra")
     return {"loan": round(amt), "years": years, "income": round(income), "cushion_months": round(cushion, 1),
             "T": Tsc, "T_band": calc.band(Tsc), "T_parts": T_parts, "F_parts": F_parts, "surplus_ratio": round(surplus, 3), "I_intolerant": intol, "I": Isc, "I_band": I_band, "I_parts": I_parts, "F": Fsc, "F_band": calc.band(Fsc),
             "max": tm, **mix, "rates_month": calc.PARAMS["rates_month"],
-            "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint, "opt": opt}
+            "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint, "opt": opt, "bridge": bridge}
 
 
 # ------------------------------------------------------------------ parseo
@@ -1308,6 +1333,30 @@ def client_summary(state, prof):
                               "אפשר לקבל הכול בבת אחת, בתשלומים חודשיים או בשילוב. יהושע ישווה בין ההצעות של הבנקים וחברות הביטוח שמציעים את זה.",
                               "You can receive it all at once, monthly, or a mix. Yeoshua compares offers from the banks and insurers that provide it."))
         lines.append("")
+        lines.append(L("Yeoshua te contacta dentro de las próximas 24-48 horas.", "יהושע ייצור איתך קשר תוך 24-48 שעות.",
+                       "Yeoshua will contact you within 24-48 hours."))
+        return "\n".join(lines)
+    br = prof.get("bridge")
+    if br:
+        lines.append("")
+        lines.append(L("*Tu préstamo puente*", "*הלוואת הגישור שלך*", "*Your bridge loan*"))
+        lines.append("• " + L("Monto", "סכום", "Amount") + f": ~{fmt(prof['loan'])} ₪")
+        lines.append("• " + L("Pagas solo intereses mientras vendes la otra propiedad: unos {m} ₪ por mes (tasa estimada ~{r}%).",
+                              "משלמים רק ריבית עד שמוכרים את הנכס השני: כ-{m} ₪ בחודש (ריבית משוערת כ-{r}%).",
+                              "You pay interest only until you sell the other property: about {m} ₪ a month (estimated rate ~{r}%).").format(
+            m=fmt(br["monthly_interest"]), r=str(br["rate"]).replace(".", "," if lang == "es" else ".")))
+        lines.append("• " + L("Plazo estimado: {n} meses. Con la venta devuelves el capital de una vez.",
+                              "תקופה משוערת: {n} חודשים. עם המכירה מחזירים את הקרן בבת אחת.",
+                              "Estimated period: {n} months. When you sell, you repay the principal in one go.").format(n=br["months"]))
+        lines.append("• " + L("Intereses totales estimados en ese plazo: ~{t} ₪.", "סך הריבית המשוער בתקופה הזו: כ-{t} ₪.",
+                              "Estimated total interest over that period: ~{t} ₪.").format(t=fmt(br["total_interest"])))
+        lines.append("• " + L("Si después de vender queda una parte como hipoteca normal, Yeoshua arma el mix de esa parte en la llamada.",
+                              "אם אחרי המכירה נשאר חלק כמשכנתא רגילה, יהושע יבנה את התמהיל שלו בשיחה.",
+                              "If part of it stays as a regular mortgage after the sale, Yeoshua will build that part's mix on the call."))
+        lines.append("")
+        if prof.get("flags"):
+            lines.append(L("Hay {k} punto(s) que conviene revisar juntos en la llamada.", "יש {k} נקודות שכדאי לעבור עליהן יחד בשיחה.",
+                           "There are {k} point(s) worth reviewing together on the call.").format(k=len(prof["flags"])))
         lines.append(L("Yeoshua te contacta dentro de las próximas 24-48 horas.", "יהושע ייצור איתך קשר תוך 24-48 שעות.",
                        "Yeoshua will contact you within 24-48 hours."))
         return "\n".join(lines)
