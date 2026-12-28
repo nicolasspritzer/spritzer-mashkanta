@@ -101,6 +101,11 @@ X = {
                     "he": "צריך מספר (לדוגמה: 1,850,000 או 1.85 מיליון).",
                     "en": "I need a number (for example: 1,850,000 or 1.85M)."},
     "choose": {"es": "Elegir", "he": "בחירה", "en": "Choose"},
+    "back_btn": {"es": "⬅️ Atrás", "he": "↩️ חזרה", "en": "⬅️ Back"},
+    "back_foot": {"es": "Para volver a la anterior, escribe: atrás", "he": "כדי לחזור לשאלה הקודמת, כתבו: חזרה",
+                  "en": "To go to the previous question, type: back"},
+    "back_first": {"es": "Esta es la primera pregunta, no hay una anterior.", "he": "זו השאלה הראשונה, אין שאלה קודמת.",
+                   "en": "This is the first question, there's no previous one."},
     "algo_mas_skip": {"es": "No, sigamos", "he": "לא, נמשיך", "en": "No, let's go on"},
     "restart": {"es": "Empezamos de nuevo.", "he": "מתחילים מחדש.", "en": "Starting over."},
     "test_on": {"es": "🧪 Modo prueba activado: en los pasos de documentos aparece el botón 'Saltar (prueba)'. Escribe #fin para desactivarlo.",
@@ -737,6 +742,50 @@ def options_for(nd, lang):
 
 
 def ask(state, nd, key, i):
+    msgs = _ask(state, nd, key, i)
+    if msgs and nd.kind not in ("lang", "info", "final") and state.get("hist"):
+        msgs[-1] = with_back(msgs[-1], state["lang"] or "es")
+    return msgs
+
+
+def with_back(m, lang):
+    """Agrega la opción de volver a la pregunta anterior: botón si hay lugar; si no, una línea al pie."""
+    btn, foot = X["back_btn"][lang], X["back_foot"][lang]
+    if m["type"] == "text":
+        body = m["text"]["body"]
+        if len(body) <= 1024:
+            return {"type": "interactive", "interactive": {"type": "button", "body": {"text": body},
+                    "action": {"buttons": [{"type": "reply", "reply": {"id": "nav|back", "title": btn}}]}}}
+        m["text"]["body"] = body + "\n\n" + foot
+        return m
+    it = m["interactive"]
+    if it["type"] == "button" and len(it["action"]["buttons"]) < 3:
+        it["action"]["buttons"].append({"type": "reply", "reply": {"id": "nav|back", "title": btn}})
+    elif it["type"] == "list" and len(it["action"]["sections"][0]["rows"]) < 10:
+        it["action"]["sections"][0]["rows"].append({"id": "nav|back", "title": btn})
+    else:
+        it["footer"] = {"text": foot[:60]}
+    return m
+
+
+def go_back(state, events):
+    """Borra la última respuesta dada; la próxima pregunta vuelve a ser esa."""
+    hist = state.setdefault("hist", [])
+    if not hist:
+        return False
+    key, nid, store = hist.pop()
+    state["a"].pop(key, None)
+    if store:
+        state["a"].pop(f"_{nid}", None)
+    state["conf"] = None
+    state["tit"] = None
+    state["waiting_extraction"] = False
+    state["extract_requested"] = False
+    events.append({"type": "note", "text": f"El cliente volvió atrás para cambiar la respuesta a {key}"})
+    return True
+
+
+def _ask(state, nd, key, i):
     lang = state["lang"] or "es"
     a = state["a"]
     msgs = []
@@ -835,6 +884,7 @@ def doc_list(state, core):
 
 # ------------------------------------------------------------------ paso principal
 CMD_PAUSE = ("pausa", "pause", "הפסקה")
+CMD_BACK = ("atras", "atrás", "volver", "volver atrás", "volver atras", "anterior", "back", "go back", "חזרה", "אחורה", "חזור", "לחזור")
 CMD_RESTART = ("reiniciar", "restart", "התחל מחדש", "empezar de nuevo")
 CMD_TEST_ON = ("#prueba", "#test", "#בדיקה")
 CMD_TEST_OFF = ("#fin", "#end", "#סוף")
@@ -897,6 +947,17 @@ def step(state, msg):
             out += ask(state, nd, key, i)
             state["pending"] = key
             return state, {"messages": out, "events": events, "done": False}
+
+    # volver a la pregunta anterior (se puede repetir hasta el principio)
+    if (rid == "nav|back" or (low in CMD_BACK and not rid)) and not media:
+        if not go_back(state, events):
+            out.append(wa_text(X["back_first"][lang]))
+            nd, key, i = next_node(state)
+            if nd:
+                out += ask(state, nd, key, i)
+            return state, {"messages": out, "events": events, "done": False}
+        out = advance(state, out, events)
+        return state, {"messages": out, "events": events, "done": False}
 
     # medios: van a la etapa de documentos en curso (o se guardan igual)
     if media:
@@ -1091,6 +1152,7 @@ def absorb(state, text, rid, events):
     if state.get("conf") == key:
         if rid == "conf|yes" or text.lower() in ("si", "sí", "yes", "כן"):
             a[key] = state["pre"][key]["value"]
+            state.setdefault("hist", []).append((key, nd.id, bool(nd.store)))
             state["conf"] = None
             return None
         if rid == "conf|no":
@@ -1107,6 +1169,7 @@ def absorb(state, text, rid, events):
         a[key] = v
         if nd.store:
             a[f"_{nd.id}"] = True
+        state.setdefault("hist", []).append((key, nd.id, bool(nd.store)))
         events.append({"type": "answer", "key": key, "value": v})
 
     if nd.kind == "lang":
