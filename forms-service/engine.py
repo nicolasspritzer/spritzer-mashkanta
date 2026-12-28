@@ -623,6 +623,130 @@ def profile(state):
             "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint, "opt": opt, "bridge": bridge}
 
 
+# ------------------------------------------------------------------ diagnóstico para Yeoshua
+def diagnostics(state, prof):
+    """Problemas detectados en el cuestionario, cada uno con pasos concretos para resolverlo (solo para el informe interno)."""
+    a, s = state["a"], ctx(state)
+    out = []
+    add = lambda t, d, steps: out.append({"title": t, "detail": d, "steps": steps})
+    op = A(a, "op")
+    tm = prof.get("max") or {}
+    income = prof.get("income") or 0
+    pay = prof.get("payment") or 0
+    comf, mx = num(A(a, "pay_comf")), num(A(a, "pay_max"))
+    f = lambda v: f"{int(round(v)):,}".replace(",", ".") + " ₪"
+    if op == "reverse":
+        ages = [v for v in s["_all"]("age") if v]
+        if ages and min(ages) < 60:
+            add("Hipoteca inversa con un titular menor de 60",
+                f"El titular más joven tiene {min(ages)} años; los bancos y aseguradoras piden 60+.",
+                ["Confirmar las edades con las ת\"ז.", "Si el más joven no llega a 60, ver si puede salir como titular (consultar abogado: derechos de vivienda del cónyuge).",
+                 "Si no, evaluar préstamo para cualquier destino o esperar a que cumpla 60."])
+        return out
+    # capital propio
+    gap = tm.get("equity_gap") or 0
+    if gap > 0:
+        add("Falta capital propio", f"Con el precio y los gastos de compra falta ~{f(gap)} de capital propio.",
+            ["Recalcular los gastos reales: מס רכישה según su caso, abogado, tasador, asesor y mudanza.",
+             "Listar todas las fuentes posibles: ahorros, קרן השתלמות liberada, ayuda familiar (con carta de regalo firmada), venta de bienes.",
+             "Si sigue faltando: negociar precio, buscar una propiedad más barata o (constructora) un plan de pagos que difiera capital.",
+             "No cubrir el capital con un préstamo de consumo: el banco lo suma a las cuotas y baja la capacidad."])
+    # monto pedido vs máximo
+    req = num(A(a, "needed")) or num(A(a, "liens")) or num(A(a, "ap_amount"))
+    if req and tm.get("max") and req > tm["max"] * 1.01:
+        by = tm.get("limited_by")
+        steps = (["Sumar ingresos: otro titular o un garante con ingreso.", "Cerrar o refinanciar préstamos de consumo para liberar capacidad.",
+                  f"Alargar el plazo hasta el máximo por edad ({tm.get('years')} años).", "Si no alcanza, bajar el monto pedido."]
+                 if by == "ingreso" else
+                 ["Aumentar el capital propio para bajar el porcentaje de financiación.", "Pedir una tasación: si sale más alta que el precio, no ayuda (el banco usa el menor), pero en refinanciación sí.",
+                  "Si no alcanza, bajar el monto pedido."])
+        add("Pide más de lo que se puede financiar", f"Pide ~{f(req)}; el máximo estimado es ~{f(tm['max'])} (lo limita el {by}).", steps)
+    # cuota
+    if comf and pay and pay > comf:
+        add("La cuota supera la cuota cómoda", f"Cuota estimada ~{f(pay)} vs cómoda {f(comf)}.",
+            [f"Mostrarle la cuota a plazo más largo (hasta {tm.get('years') or 30} años) y cuánto cuesta en intereses.",
+             "Revisar si puede subir el capital propio o bajar el monto.",
+             "Preguntar si la cuota cómoda es firme o era una estimación conservadora.",
+             "Si nada de eso alcanza, la operación es demasiado justa: decírselo antes de presentar a los bancos."])
+    if income and pay:
+        pti = (pay + num(A(a, "loans"))) / income
+        if pti > 0.40:
+            add("Relación cuota/ingreso alta", f"Las cuotas son el {pti:.0%} del ingreso neto (más de 40%).",
+                ["Por encima de 40% los bancos son más estrictos; el tope legal es 50%.", "Bajar la relación: plazo más largo, menos monto, cerrar otros préstamos o sumar un titular.",
+                 "Presentar primero a los bancos donde cobra el sueldo."])
+    if any(fl.startswith("no pasa las pruebas") for fl in prof.get("flags") or []):
+        add("No pasa la prueba de suba de tasas", "Si las tasas suben, la cuota pasaría su máximo o el límite por ingreso.",
+            ["Explicarle en la llamada cuánto subiría la cuota en el escenario de estrés.",
+             "Opciones: alargar plazo, bajar monto o subir la cuota máxima si realmente puede.",
+             "No subir la parte fija por encima del tope: lo ata a la comisión de salida si las tasas bajan."])
+    # historial / rechazo
+    if A(a, "history") == "yes":
+        add("Historial de crédito con problemas", A(a, "history_det") or "El cliente marcó problemas en los últimos 3 años.",
+            ["Pedir su informe de crédito (נתוני אשראי) con su autorización.", "Confirmar que todo está cerrado: carta de cierre de deuda o de הוצאה לפועל.",
+             "Preparar una explicación breve por escrito para adjuntar a la solicitud.", "Presentar primero a su banco o al que menos peso le da a eventos viejos."])
+    if A(a, "rejected") == "yes":
+        add("Un banco ya lo rechazó", A(a, "rejected_det") or "Rechazo en el último año.",
+            ["Averiguar el motivo exacto del rechazo.", "Corregir ese punto antes de volver a presentar.", "No volver al mismo banco sin un cambio concreto."])
+    # compromisos
+    if num(A(a, "loans")) > 0:
+        add("Tiene otros préstamos", f"Paga {f(num(A(a, 'loans')))} por mes en otros préstamos.",
+            ["Pedir el saldo y la fecha de fin de cada uno.", "Evaluar cerrarlos con capital o incluirlos en la hipoteca (préstamo para cualquier destino) si baja el costo total.",
+             "Los que terminan en menos de 6-12 meses a veces el banco no los cuenta: pedir la carta de saldo."])
+    if A(a, "guarantor") == "yes":
+        add("Es garante de otra persona", "El banco puede contar esa garantía como compromiso.",
+            ["Pedir una carta del banco con el saldo de la deuda garantizada y que está al día.", "Si es posible, liberarse de la garantía antes de presentar."])
+    # colchón
+    if (prof.get("cushion_months") or 0) < 3:
+        add("Poco ahorro de reserva", f"Le quedan ~{prof.get('cushion_months')} meses de gastos después de la operación.",
+            ["Recomendarle guardar al menos 3 meses de gastos fuera de la operación.", "Si para eso tiene que poner menos capital, recalcular el monto y la cuota.",
+             "Pesa más fijo en el mix: tiene menos margen para aguantar subas."])
+    # empleo e ingresos por titular
+    for i in range(1, s["n"] + 1):
+        nm = a.get(f"tname@{i}") or (a.get("name") if i == 1 else f"Titular {i}")
+        kind = a.get(f"inc_type@{i}")
+        if a.get(f"contract_t@{i}") in ("temp", "project"):
+            add(f"{nm}: contrato temporal o por proyecto", "Los bancos prefieren contratos permanentes.",
+                ["Pedir carta del empleador con antigüedad, tipo de contrato y expectativa de renovación.", "Mostrar historial de renovaciones anteriores."])
+        sen = a.get(f"seniority@{i}")
+        if isinstance(sen, (int, float)) and sen < 1 and kind in ("salaried", "both"):
+            add(f"{nm}: menos de 1 año en el trabajo", "Muchos bancos piden al menos un año (o fin del período de prueba).",
+                ["Pedir carta del empleador confirmando que pasó el período de prueba.", "Si viene del mismo rubro, mostrar continuidad laboral con el empleo anterior."])
+        if kind in ("self", "both"):
+            yrs = a.get(f"self_years@{i}")
+            n_years = len(yrs) if isinstance(yrs, list) else 0
+            if n_years < 2:
+                add(f"{nm}: independiente con poco historial", "Los bancos piden 2 años de declaraciones (שומות) para calcular el ingreso.",
+                    ["Pedir las שומות de los últimos 2 años y el balance del año en curso firmado por contador.", "Si tiene menos de 2 años, sumar un titular asalariado o un garante."])
+        if a.get(f"status@{i}") == "nonres":
+            add(f"{nm}: no residente", "Financiación máxima menor (50%) y más documentos.",
+                ["Confirmar el tope de financiación para no residentes.", "Preparar documentos del exterior traducidos y certificados.", "Considerar un banco con área de clientes del exterior."])
+        if a.get(f"status@{i}") == "oleh":
+            add(f"{nm}: עולה חדש", "Puede tener derecho a préstamo de זכאות para olim y le falta historial local.",
+                ["Verificar su תעודת זכאות en el Ministerio de Vivienda.", "Juntar historial de ingresos del exterior si lleva poco tiempo trabajando en Israel."])
+    if s["_any"]("currency", "other") or s["_any"]("inc_type", "foreign"):
+        add("Ingresos en otra moneda", "El banco aplica un descuento al ingreso por riesgo cambiario.",
+            ["Pedir los últimos 3-6 meses de ingresos con conversión a shekels.", "Evaluar un tramo en la misma moneda del ingreso.", "Calcular la cuota con un tipo de cambio 10% peor."])
+    ages = [v for v in s["_all"]("age") if v]
+    if ages and max(ages) + (prof.get("years") or 0) > 75:
+        add("Plazo limitado por edad", f"El mayor tiene {max(ages)} años: el plazo termina después de los 75.",
+            ["Usar el plazo que permita el banco según la edad del más joven, si es titular.", "Si no, acortar el plazo y revisar si la cuota sigue entrando."])
+    if A(a, "inc_drop") == "yes":
+        add("Espera que bajen sus ingresos", f"{A(a, 'drop_amt') or ''} en {A(a, 'drop_when') or '?'} años ({'temporal' if A(a, 'drop_kind') == 'temp' else 'permanente'}).",
+            ["Calcular la cuota con el ingreso después de la baja.", "Si es temporal, guardar reserva para esos meses.", "Si es permanente, más parte fija o una cuota que baja (קרן שווה) para que pese menos después."])
+    if op == "refi" and A(a, "arrears") == "yes":
+        add("Atrasos en la hipoteca actual", "Con atrasos, los bancos casi no refinancian.",
+            ["Ponerse al día antes de pedir la refinanciación.", "Pedir carta del banco actual que confirme que está al día."])
+    br = prof.get("bridge")
+    if br:
+        if comf and br["monthly_interest"] > comf:
+            add("Puente: los intereses superan la cuota cómoda", f"Intereses ~{f(br['monthly_interest'])} por mes vs cómoda {f(comf)}.",
+                ["Revisar si puede pagar intereses con ahorros durante el plazo del puente.", "Bajar el monto del puente o pedir que los intereses se capitalicen (בלון מלא) si el banco lo acepta."])
+        if br["status"] == "not_yet":
+            add("Puente: la otra propiedad no está a la venta", "Sin venta en marcha, el banco puede pedir más garantías o un plazo más corto.",
+                ["Poner la propiedad a la venta y conseguir una tasación.", "Preparar un plan B si no se vende en el plazo: alquilarla y pasar el puente a hipoteca normal."])
+    return out
+
+
 # ------------------------------------------------------------------ parseo
 WORDS = [(r"מיליון|millones|millón|millon|million|mill|\bm\b", 1e6), (r"אלף|mil\b|thousand|\bk\b", 1e3)]
 
@@ -1481,6 +1605,10 @@ def finish(state, events):
         prof = profile(state)
     except Exception as e:      # el resumen no puede romper el cierre
         prof = {"error": str(e)}
+    try:
+        prof["problems"] = diagnostics(state, prof)
+    except Exception as e:
+        prof["problems"] = [{"title": "No se pudo armar el diagnóstico", "detail": str(e), "steps": []}]
     state["profile"] = prof
     try:
         q = client_summary(state, prof)
