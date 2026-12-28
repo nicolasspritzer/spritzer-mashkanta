@@ -424,8 +424,10 @@ def build_mix(amount, years, T, F, *, income, comfortable, max_abs, horizon, int
     base_pay = mix_payment(amount, mix, years, p)
     if comfortable and base_pay > comfortable:
         flags.append(f"la cuota base ({round(base_pay)}) ya supera la cuota cómoda ({round(comfortable)}): bajar monto o alargar plazo")
-    while not ok and mix["klatz"] < 1.0:
-        step = min(0.05, 1.0 - mix["klatz"])
+    # tope de fija: no atar al cliente a una tasa fija (comisión de salida y riesgo de baja de tasas)
+    fixed_cap = 0.5 if band(F) == "alta" else 2 / 3
+    while not ok and mix["klatz"] < fixed_cap - 1e-9:
+        step = min(0.05, fixed_cap - mix["klatz"])
         take = min(step, mix["prime"]); mix["prime"] -= take
         rest = step - take
         if rest: mix["var5"] = max(0.0, mix["var5"] - rest)
@@ -436,7 +438,8 @@ def build_mix(amount, years, T, F, *, income, comfortable, max_abs, horizon, int
     if not ok:
         mix, se, sh = base_mix, base_se, base_sh
         notes = [n for n in notes if not n.startswith("estrés")]
-        flags.append("no pasa las pruebas de estrés ni con 100% fija: se deja el mix base; bajar monto o revisar en la llamada")
+        flags.append(f"no pasa las pruebas de estrés ni con {round(fixed_cap * 100)}% fija (tope para no quedar atado si las tasas bajan): "
+                     "se deja el mix base; alargar plazo, bajar monto o revisar la cuota máxima en la llamada")
     if mix["klatz"] < 1 / 3:
         mix["klatz"] = 1 / 3
     if foreign_income_share > 0.5:
