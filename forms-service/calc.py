@@ -342,7 +342,7 @@ def inflation_intolerant(p10_3: str, horizon: str, income_drop_permanent_in_term
             or (salary_indexed == "no" and retires_in_term))
 
 
-P10_3_PTS = {"me_molesta": 0.0, "entiendo": 4.0, "me_da_igual": 6.0}
+P10_3_PTS = {"me_molesta": 0.0, "entiendo": 6.0, "me_da_igual": 9.0}
 I_HORIZON_PTS = {"lt5": 3.0, "5_10": 2.0, "no_se": 1.0, "gt10": 0.0, "forever": 0.0}
 
 
@@ -352,7 +352,7 @@ def score_I(p10_3: str, horizon: str, income_drop_permanent_in_term: bool, salar
     parts = {"P10.3": P10_3_PTS.get(p10_3, 2.0), "horizonte": I_HORIZON_PTS.get(horizon, 1.0),
              "ingreso indexado": 3.0 if salary_indexed == "yes" else 0.0,
              "baja permanente de ingresos": -3.0 if income_drop_permanent_in_term else 0.0,
-             "jubilación sin ingreso indexado": -2.0 if (retires_in_term and salary_indexed != "yes") else 0.0}
+             "jubilación sin ingreso indexado": -1.0 if (retires_in_term and salary_indexed != "yes") else 0.0}
     sc = max(0.0, min(12.0, sum(parts.values())))
     if p10_3 == "me_molesta":      # si dijo que le molesta mucho, manda su respuesta: nada indexado
         sc = min(sc, 4.0)
@@ -405,7 +405,7 @@ def build_mix(amount, years, T, F, *, income, comfortable, max_abs, horizon, int
         move = min(0.125, mix["var5"])
         mix["var5"] -= move; mix["prime"] += move
         short_fixed = True
-        notes.append("F alta: 12,5% de variable cada 5 → פריים; plazo del קל\"צ más corto")
+        notes.append("flexibilidad alta: 12,5% de variable cada 5 → פריים; plazo del קל\"צ más corto")
     if horizon == "lt5":
         extra = mix["klatz"] - 0.34
         if extra > 0:
