@@ -623,6 +623,29 @@ def profile(state):
             "ltv_actual": round(li["ltv"], 4), "ltv_base": round(li["base"]), "ltv_rate_adj": p.get("ltv_adj", 0), "ltv_hint": hint, "opt": opt, "bridge": bridge}
 
 
+# ------------------------------------------------------------------ calculadora de llamada
+CALC_URL = "https://claude.ai/artifact/NzZCjzyCmrhbiYLiAmtN4A"
+
+
+def calc_code(state, prof):
+    """Código con los datos del cliente para cargar en la calculadora de la llamada (solo números)."""
+    a = state["a"]
+    if A(a, "op") == "reverse" or not prof.get("loan"):
+        return ""
+    mix = prof.get("mix") or {}
+    pcts = [round(mix.get(k, 0) * 100) for k in ("klatz", "katz", "prime", "var5")]
+    pcts[2] += 100 - sum(pcts)
+    vals = [num(A(a, "price")) or num(A(a, "value")), prof.get("loan"), num(A(a, "equity")),
+            0 if A(a, "costs_ded") == "yes" else 30, prof.get("years"), prof.get("income"),
+            num(A(a, "loans")) + num(A(a, "fixed")), num(A(a, "pay_comf")), num(A(a, "pay_max")),
+            round(((prof.get("max") or {}).get("ltv") or 0.75) * 100)] + pcts
+    return "c-" + "-".join(str(int(round(v or 0))) for v in vals) + ("-e" if A(a, "amort") == "equal" else "-s")
+
+
+def calc_link(state, prof):
+    c = calc_code(state, prof)
+    return f"{CALC_URL}#{c}" if c else ""
+
 # ------------------------------------------------------------------ diagnóstico para Yeoshua
 def diagnostics(state, prof):
     """Problemas detectados en el cuestionario, cada uno con pasos concretos para resolverlo (solo para el informe interno)."""
