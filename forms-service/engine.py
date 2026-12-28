@@ -303,7 +303,7 @@ NODES = [
     N("liquid", "money", "P7.4", block=7),
     # bloque 8
     N("history", "choice", "P8.1", codes=["no", "yes"], block=8),
-    N("history_det", "text", "tell_us", cond=lambda a, s: A(a, "history") == "yes", block=8),
+    N("history_det", "text", "Historial dañado", cond=lambda a, s: A(a, "history") == "yes", block=8),
     N("rejected", "choice", "P8.2", codes=["no", "yes"], block=8),
     N("rejected_det", "text", "which", cond=lambda a, s: A(a, "rejected") == "yes", block=8),
     N("approval", "choice", "P8.3", codes=["no", "yes"], block=8),
@@ -313,7 +313,7 @@ NODES = [
     N("sp_self", "text", "Independiente", block=8, cond=lambda a, s: s["_any"]("inc_type", "self", "both")),
     N("sp_fx", "text", "Ingresos en otra moneda", block=8,
       cond=lambda a, s: s["_any"]("currency", "other") or s["_any"]("inc_type", "foreign")),
-    N("sp_hist", "text", "Historial dañado", block=8, cond=lambda a, s: A(a, "history") == "yes"),
+    # sp_hist: unificada con history_det (antes se preguntaba dos veces)
     N("sp_55", "text", "Titular de 55+", block=8, cond=lambda a, s: any((v or 0) >= 55 for v in s["_all"]("age"))),
     N("sp_single", "choice", "Un solo ingreso", codes=["temp", "permanent"], block=8,
       cond=lambda a, s: s["n"] > 1 and s["_any"]("inc_type", "none")),
