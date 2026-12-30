@@ -323,7 +323,7 @@ def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True, digi
             for op in ops:
                 kind = op[0]
                 if kind == "sig":
-                    if op[4] == "adv" and adv_sign and form in STAMP_FORMS and _stamp_signature(c, op[2], op[3]):
+                    if op[4] == "adv" and adv_sign and (form in STAMP_FORMS or digital) and _stamp_signature(c, op[2], op[3]):
                         continue
                     if digital and digital.get(op[4]):
                         # etiqueta corta y obligatoria (Zoho no deja terminar sin firmar), lo más grande posible sin pisar a otra
@@ -437,14 +437,14 @@ COVER_TEXT = {
 
 
 DIGITAL_STEPS = {
-    "he": ["לבדוק שהפרטים נכונים.", "ללחוץ על כל שדה \"חתימה\" ולחתום מהנייד ({s} מקומות). כל לווה מקבל את הקישור שלו במייל.",
-           "אחרי שכולם חותמים, היועץ חותם ומגיש לבנקים. אין צורך להדפיס או לצלם.",
+    "he": ["לבדוק שהפרטים נכונים.", "ללחוץ על כל שדה \"חתימה\" ולחתום מהנייד ({s} מקומות). כל לווה מקבל את הקישור שלו בוואטסאפ.",
+           "אחרי שכולם חותמים, היועץ מגיש לבנקים. אין צורך להדפיס או לצלם.",
            "לשלוח בוואטסאפ צילום תעודת זהות + ספח של כל לווה, אם עוד לא נשלח."],
-    "es": ["Revisar que los datos estén bien.", "Tocar cada campo \"Firma\" y firmar desde el celular ({s} lugares). Cada titular recibe su propio link por mail.",
-           "Cuando firman todos, firma el asesor y presenta a los bancos. No hace falta imprimir ni sacar fotos.",
+    "es": ["Revisar que los datos estén bien.", "Tocar cada campo \"Firma\" y firmar desde el celular ({s} lugares). Cada titular recibe su propio link por WhatsApp.",
+           "Cuando firman todos, el asesor presenta a los bancos. No hace falta imprimir ni sacar fotos.",
            "Mandar por WhatsApp foto de la תעודת זהות + ספח de cada titular, si todavía no la mandaron."],
-    "en": ["Check that the details are correct.", "Tap each \"Signature\" field and sign on your phone ({s} places). Each borrower gets their own link by email.",
-           "Once everyone signs, the advisor signs and submits to the banks. No printing or photos needed.",
+    "en": ["Check that the details are correct.", "Tap each \"Signature\" field and sign on your phone ({s} places). Each borrower gets their own link on WhatsApp.",
+           "Once everyone signs, the advisor submits to the banks. No printing or photos needed.",
            "Send a photo of each borrower's ID card + ספח on WhatsApp, if you haven't yet."],
 }
 
@@ -541,8 +541,7 @@ def pack(banks: list, data: dict, lang: str = "he", date: str = "", digital: boo
             for ci, d in enumerate(copies):
                 dg = None
                 if digital:
-                    adv_rec = 3 if two else 2
-                    dg = {"c1": 2 if ci == 1 else 1, "c2": 2, "adv": adv_rec}
+                    dg = {"c1": 2 if ci == 1 else 1, "c2": 2}   # el asesor va estampado: firman solo los clientes
                 pdf = fill(form, d, marks=True, digital=dg)
                 n = len(PdfReader(io.BytesIO(pdf)).pages)
                 idx += 1
