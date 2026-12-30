@@ -105,12 +105,15 @@ async def pack_sign(req: Request):
     data = {k: (v if isinstance(v, str) else str(v or "")) for k, v in data.items()}
     two = bool((data.get("c2_name") or "").strip())
     pdf = fill.pack(banks, data, lang, date, digital=True)
-    # firma embebida: Zoho no manda mails, cada cliente recibe su link por WhatsApp; el asesor va estampado
+    # firma embebida: Zoho no manda mails, cada firmante recibe su link por WhatsApp
     acts = [{"recipient_name": data.get("c1_name", ""), "recipient_email": data.get("c1_email", ""), "action_type": "SIGN",
              "signing_order": 1, "is_embedded": True}]
     if two:
         acts.append({"recipient_name": data.get("c2_name", ""), "recipient_email": data.get("c2_email") or data.get("c1_email", ""),
                      "action_type": "SIGN", "signing_order": 2, "is_embedded": True})
+    # el asesor firma (con su propio link) donde certifica la firma de los clientes; siempre es la última acción
+    acts.append({"recipient_name": fill.ADVISOR["adv_name"], "recipient_email": fill.ADVISOR["adv_email"], "action_type": "SIGN",
+                 "signing_order": len(acts) + 1, "is_embedded": True})
     names = data.get("c1_name", "") + (" ו" + data.get("c2_name", "") if two else "")
     return {"pdf_b64": base64.b64encode(pdf).decode(), "actions": acts, "two": two,
             "request_name": f"טפסי הרשאה לבנקים – {names}", "file_name": f"Formularios_bancos_{data.get('c1_phone', '')}.pdf"}
