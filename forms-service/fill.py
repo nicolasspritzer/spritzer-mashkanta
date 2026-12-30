@@ -329,7 +329,7 @@ def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True, digi
                         # etiqueta corta y obligatoria (Zoho no deja terminar sin firmar), lo más grande posible sin pisar a otra
                         sz = _tag_size(op, [o for o in ops if o[0] == "sig" and o is not op])
                         pad = " " * 10 if sz < 16 else ""   # renglón bajo (ej. Mizrahi): recuadro más ancho para que la firma se vea
-                        _zs_tag(c, op[2], op[3], "{{S:R%d%s}}" % (digital[op[4]], pad), size=sz)
+                        _zs_tag(c, op[2], op[3], "{{S:R%d*%s}}" % (digital[op[4]], pad), size=sz)
                         continue
                     _marker(c, op[2], op[3], op[4], two)
                     continue
