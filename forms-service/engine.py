@@ -147,6 +147,9 @@ X = {
     "k_sent": {"es": "✅ Listo. En un minuto te llega aquí el link para firmar el contrato. Lo tocas, lo lees y firmas desde el celular. Cuando firmes, te mandamos aquí los datos para el primer pago y coordinamos la llamada con Yeoshua.",
                "he": "✅ מצוין. בעוד דקה יגיע לכאן קישור לחתימה על ההסכם. לוחצים, קוראים וחותמים מהנייד. אחרי החתימה נשלח כאן את פרטי התשלום הראשון ונתאם את השיחה עם יהושע.",
                "en": "✅ Done. In a minute you'll get the signing link for the agreement here. Tap it, read it and sign from your phone. Once signed, we'll send the payment details here and book your call with Yeoshua."},
+    "k_after": {"es": "¡Gracias por escribir! Ya tenemos tu contrato firmado y tus documentos, y Yeoshua está trabajando en tu caso. Le paso tu mensaje y te responde por aquí.",
+                "he": "תודה שכתבת! החוזה החתום והמסמכים שלך אצלנו, ויהושע כבר עובד על התיק. אעביר לו את ההודעה והוא יחזור אליך כאן.",
+                "en": "Thanks for writing! We have your signed agreement and your documents, and Yeoshua is working on your case. I'll pass him your message and he'll reply here."},
     "k_signed": {"es": "¡Gracias! Ya tenemos tu contrato firmado. Si ya hiciste el primer pago, mándame aquí la foto o el PDF del comprobante. Le paso tu mensaje a Yeoshua y te escribe para coordinar la llamada.",
                  "he": "תודה! ההסכם החתום אצלנו. אם כבר ביצעת את התשלום הראשון, אפשר לשלוח כאן צילום או PDF של האישור. העברתי את ההודעה ליהושע והוא יחזור אליך לתיאום השיחה.",
                  "en": "Thanks! We have your signed agreement. If you've already made the first payment, send the receipt here as a photo or PDF. I've passed your message to Yeoshua and he'll get back to you to book the call."},
@@ -1079,7 +1082,8 @@ def step(state, msg):
         kst = (state.get("k") or {}).get("stage")
         if not media and kst == "signed" and text and not rid.startswith("k|"):
             events.append({"type": "note", "text": text})
-            return state, {"messages": [wa_text(X["k_signed"][lang])], "events": events, "done": True}
+            got_docs = any(d.get("stage") == "post" for d in state.get("docs") or [])
+            return state, {"messages": [wa_text(X["k_after" if got_docs else "k_signed"][lang])], "events": events, "done": True}
         if not media and (rid.startswith("k|") or kst not in (None, "sent", "q", "signed") or (kst is None and low in GO_WORDS)):
             return contract_step(state, text, rid, events)
         if not media and kst == "sent" and text:
