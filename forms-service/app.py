@@ -15,7 +15,7 @@ GET  /health
 Autenticación: header  X-Api-Key: <FORMS_KEY>  (variable de entorno en Render).
 Si FORMS_KEY no está definida, el servicio acepta cualquier llamada (solo para pruebas).
 """
-import os, re, uuid, smtplib, ssl, shutil, json, urllib.request, urllib.parse, time
+import os, re, uuid, smtplib, ssl, shutil, json, urllib.request, urllib.parse, time, threading
 from email.message import EmailMessage
 from fastapi import FastAPI, HTTPException, Request, Response, UploadFile, File
 from fastapi.responses import JSONResponse
@@ -351,6 +351,8 @@ def _wa_filter(body: dict):
 
 @app.post("/wa")
 async def wa_in(req: Request):
+    """Contesta 200 enseguida (si Meta espera más de unos segundos, reintenta y el bot contesta dos veces)
+    y reenvía a Make en segundo plano, una sola vez por mensaje."""
     raw = await req.body()
     try:
         body = json.loads(raw or b"{}")
@@ -359,14 +361,34 @@ async def wa_in(req: Request):
     fwd = _wa_filter(body)
     if fwd is None:
         return {"ok": True, "skip": "status"}
-    try:
-        r = urllib.request.Request(WA_MAKE_HOOK, data=json.dumps(fwd).encode(), headers={"Content-Type": "application/json"},
-                                   method="POST")
-        urllib.request.urlopen(r, timeout=20).read()
-    except Exception as e:      # si Make no responde, Meta reintenta
-        print("wa forward error:", e)
-        raise HTTPException(502, "forward")
+    ids = [m.get("id") for e in fwd.get("entry") or [] for c in e.get("changes") or []
+           for m in ((c.get("value") or {}).get("messages") or []) if m.get("id")]
+    if ids and all(i in _WA_SEEN for i in ids):
+        return {"ok": True, "skip": "dup"}
+    for i in ids:
+        _WA_SEEN[i] = time.time()
+    if len(_WA_SEEN) > 2000:
+        for k in sorted(_WA_SEEN, key=_WA_SEEN.get)[:1000]:
+            _WA_SEEN.pop(k, None)
+    threading.Thread(target=_wa_forward, args=(fwd,), daemon=True).start()
     return {"ok": True}
+
+
+_WA_SEEN = {}
+
+
+def _wa_forward(fwd):
+    data = json.dumps(fwd).encode()
+    for intento in range(3):
+        try:
+            r = urllib.request.Request(WA_MAKE_HOOK, data=data, headers={"Content-Type": "application/json"}, method="POST")
+            urllib.request.urlopen(r, timeout=90).read()
+            return
+        except Exception as e:
+            print("wa forward error:", intento, e)
+            if "timed out" in str(e):
+                return          # Make lo recibió y sigue procesando: no reenviar
+            time.sleep(5)
 
 
 @app.post("/bot")
