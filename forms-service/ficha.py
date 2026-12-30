@@ -10,6 +10,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from bidi.algorithm import get_display
 import calc
+import fill
 import engine
 from report import F, FB, NAVY, LIGHT, GREY
 
@@ -78,6 +79,40 @@ def parse_code(code):
     return d
 
 
+
+import re as _re
+
+def _latin(t):
+    return bool(_re.search(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]", str(t or "")))
+
+
+_SRC_HE = [(r"ahorr|saving|חסכ", "חסכונות"), (r"venta|vend|sale|sell|מכיר", "מכירת נכס"),
+           (r"regal|gift|padres|parents|familia|family|מתנ", "מתנה מהמשפחה"), (r"herenc|inherit|ירוש", "ירושה"),
+           (r"gemel|hishtal|השתלמ|גמל", "קופת גמל / קרן השתלמות"), (r"inver|invest|acci|stock|השקע", "השקעות")]
+
+
+def _src_he(t):
+    """Fuente del capital propio (texto libre del cliente) en hebreo; si no se reconoce y no es hebreo, se omite."""
+    t = str(t or "").strip()
+    if not t:
+        return ""
+    hits = [he for pat, he in _SRC_HE if _re.search(pat, t, _re.I)]
+    if hits:
+        return ", ".join(dict.fromkeys(hits))
+    return "" if _latin(t) else t
+
+
+def _when_he(t):
+    t = str(t or "").strip()
+    m = _re.search(r"(\d+)\s*(mes|month|semana|week|d[ií]a|day|a[ñn]o|year)", t, _re.I)
+    if m:
+        n, u = m.group(1), m.group(2).lower()
+        unit = "חודשים" if u.startswith(("mes", "month")) else "שבועות" if u.startswith(("sem", "week")) else \
+               "ימים" if u.startswith(("d", "day")) else "שנים"
+        return f"תוך {n} {unit}"
+    return "" if _latin(t) else t
+
+
 def build(state: dict, bank: str, code: str = "") -> bytes:
     a = state.get("a") or {}
     A = lambda k: engine.A(a, k)
@@ -108,7 +143,7 @@ def build(state: dict, bank: str, code: str = "") -> bytes:
     kb = lambda i, key: (k[i - 1].get(key) if len(k) >= i else "") or ""
     row("שם מלא", lambda i: kb(i, "name") or (a.get(f"tname@{i}") or (A("name") if i == 1 else "")))
     row("מספר ת\"ז", lambda i: kb(i, "tz") or "—")
-    row("טלפון / דוא\"ל", lambda i: " · ".join(x for x in (kb(i, "phone"), kb(i, "email")) if x) or "—")
+    row("טלפון / דוא\"ל", lambda i: " · ".join(x for x in (fill._fmt_phone(kb(i, "phone")), kb(i, "email")) if x) or "—")
     row("כתובת", lambda i: kb(i, "address") or "—")
     row("גיל", lambda i: a.get(f"age@{i}", "—"))
     row("מצב משפחתי", lambda i: CIVIL_HE.get(a.get(f"civil@{i}"), "—"))
@@ -138,7 +173,8 @@ def build(state: dict, bank: str, code: str = "") -> bytes:
     if engine.num(A("liens")):
         tr.append(["יתרת משכנתא קיימת", ils(A("liens"))])
     if engine.num(A("equity")):
-        tr.append(["הון עצמי", ils(A("equity")) + (f" (מקור: {A('equity_src')})" if A("equity_src") else "")])
+        src = _src_he(A("equity_src"))
+        tr.append(["הון עצמי", ils(A("equity")) + (f" (מקור: {src})" if src else "")])
     tr.append(["סכום ההלוואה המבוקש", ils(loan)])
     if price and loan:
         tr.append(["שיעור מימון", f"{loan / price:.1%}"])
@@ -148,8 +184,8 @@ def build(state: dict, bank: str, code: str = "") -> bytes:
         tr.append(["פרויקט", A("project")])
     if A("schedule"):
         tr.append(["לוח תשלומים לקבלן", A("schedule")])
-    if A("when_money") and A("when_money") != "no_se":
-        tr.append(["מועד נדרש לכסף", A("when_money")])
+    if A("when_money") and A("when_money") != "no_se" and _when_he(A("when_money")):
+        tr.append(["מועד נדרש לכסף", _when_he(A("when_money"))])
     el.append(grid(tr, [55 * mm, W - 55 * mm]))
 
     # התמהיל המבוקש
@@ -166,11 +202,11 @@ def build(state: dict, bank: str, code: str = "") -> bytes:
 
     # התחייבויות
     el.append(p("התחייבויות", H2))
-    hist = "כן – ראו הסבר מצורף" if A("history") == "yes" else "לא"
+    hist = ("כן – ראו הסבר" if not _latin(A("history_det")) else "כן – פרטים יימסרו על ידי היועץ") if A("history") == "yes" else "לא"
     el.append(grid([["החזרי הלוואות אחרות (חודשי)", ils(A("loans") or 0)], ["תשלומים קבועים נוספים", ils(A("fixed") or 0)],
                     ["ערבות להלוואת צד ג'", "כן" if A("guarantor") == "yes" else "לא"],
                     ["אירועים חריגים ב-3 השנים האחרונות", hist]], [70 * mm, W - 70 * mm]))
-    if A("history") == "yes" and A("history_det"):
+    if A("history") == "yes" and A("history_det") and not _latin(A("history_det")):
         el.append(p("הסבר: " + str(A("history_det")), R))
 
     # מסמכים
