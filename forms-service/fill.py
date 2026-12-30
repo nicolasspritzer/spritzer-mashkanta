@@ -258,6 +258,18 @@ def _vis(s: str) -> str:
     return get_display(s)
 
 
+def _fmt_phone(p: str) -> str:
+    """972549965740 / +972-54-996-5740 / 0549965740 -> 054-996-5740 (formato israelí)."""
+    d = "".join(ch for ch in (p or "") if ch.isdigit())
+    if d.startswith("972"):
+        d = "0" + d[3:]
+    if len(d) == 10 and d.startswith("05"):
+        return f"{d[:3]}-{d[3:6]}-{d[6:]}"
+    if len(d) == 9 and d.startswith("0"):
+        return f"{d[:2]}-{d[2:5]}-{d[5:]}"
+    return p
+
+
 def _zs_tag(c, x, top, text, size=13):
     """Etiqueta de Zoho Sign (texto blanco invisible): Zoho la convierte en campo de firma."""
     c.setFillColorRGB(1, 1, 1)
@@ -272,6 +284,9 @@ def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True, digi
     if form not in SPEC:
         raise KeyError(f"formulario desconocido: {form}")
     values = {**ADVISOR, **{k: (v or "").strip() for k, v in data.items()}}
+    for k in list(values):
+        if k.endswith("_phone"):
+            values[k] = _fmt_phone(values[k])
     reader = PdfReader(os.path.join(TEMPLATES, f"{form}.pdf"))
     writer = PdfWriter(clone_from=reader)
     ops_by_page = {}
@@ -294,7 +309,8 @@ def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True, digi
                     if op[4] == "adv" and adv_sign and form in STAMP_FORMS and _stamp_signature(c, op[2], op[3]):
                         continue
                     if digital and digital.get(op[4]):
-                        _zs_tag(c, op[2], op[3], "{{Signature:Recipient%d}}" % digital[op[4]])
+                        # etiqueta corta y obligatoria: no se pisa con la del otro firmante y Zoho no deja terminar sin firmar
+                        _zs_tag(c, op[2], op[3], "{{S:R%d*     }}" % digital[op[4]], size=11)
                         continue
                     _marker(c, op[2], op[3], op[4], two)
                     continue
