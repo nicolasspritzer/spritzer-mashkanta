@@ -270,6 +270,23 @@ def _fmt_phone(p: str) -> str:
     return p
 
 
+def _tag_rect(op, size):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    x0 = op[2] - 30
+    base = H - op[3] + 1
+    return (x0, base - 0.25 * size, x0 + stringWidth("{{S:R1*}}", "Helvetica", size), base + 0.9 * size)
+
+
+def _tag_size(op, others, big=24, small=10):
+    """Tamaño de la etiqueta de firma: Zoho arma el recuadro con el tamaño del texto (más grande = firma más visible)."""
+    for size in range(big, small - 1, -1):
+        r = _tag_rect(op, size)
+        if all(r[2] + 3 < q[0] or q[2] + 3 < r[0] or r[3] + 3 < q[1] or q[3] + 3 < r[1]
+               for q in (_tag_rect(o, size) for o in others)):
+            return size
+    return small
+
+
 def _zs_tag(c, x, top, text, size=13):
     """Etiqueta de Zoho Sign (texto blanco invisible): Zoho la convierte en campo de firma."""
     c.setFillColorRGB(1, 1, 1)
@@ -309,8 +326,10 @@ def fill(form: str, data: dict, marks: bool = False, adv_sign: bool = True, digi
                     if op[4] == "adv" and adv_sign and form in STAMP_FORMS and _stamp_signature(c, op[2], op[3]):
                         continue
                     if digital and digital.get(op[4]):
-                        # etiqueta corta y obligatoria: no se pisa con la del otro firmante y Zoho no deja terminar sin firmar
-                        _zs_tag(c, op[2], op[3], "{{S:R%d*     }}" % digital[op[4]], size=11)
+                        # etiqueta corta y obligatoria (Zoho no deja terminar sin firmar), lo más grande posible sin pisar a otra
+                        sz = _tag_size(op, [o for o in ops if o[0] == "sig" and o is not op])
+                        pad = " " * 10 if sz < 16 else ""   # renglón bajo (ej. Mizrahi): recuadro más ancho para que la firma se vea
+                        _zs_tag(c, op[2], op[3], "{{S:R%d*%s}}" % (digital[op[4]], pad), size=sz)
                         continue
                     _marker(c, op[2], op[3], op[4], two)
                     continue
