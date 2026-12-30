@@ -105,12 +105,12 @@ async def pack_sign(req: Request):
     data = {k: (v if isinstance(v, str) else str(v or "")) for k, v in data.items()}
     two = bool((data.get("c2_name") or "").strip())
     pdf = fill.pack(banks, data, lang, date, digital=True)
-    acts = [{"recipient_name": data.get("c1_name", ""), "recipient_email": data.get("c1_email", ""), "action_type": "SIGN", "signing_order": 1}]
+    # firma embebida: Zoho no manda mails, cada cliente recibe su link por WhatsApp; el asesor va estampado
+    acts = [{"recipient_name": data.get("c1_name", ""), "recipient_email": data.get("c1_email", ""), "action_type": "SIGN",
+             "signing_order": 1, "is_embedded": True}]
     if two:
         acts.append({"recipient_name": data.get("c2_name", ""), "recipient_email": data.get("c2_email") or data.get("c1_email", ""),
-                     "action_type": "SIGN", "signing_order": 2})
-    acts.append({"recipient_name": fill.ADVISOR["adv_name"], "recipient_email": fill.ADVISOR["adv_email"], "action_type": "SIGN",
-                 "signing_order": len(acts) + 1})
+                     "action_type": "SIGN", "signing_order": 2, "is_embedded": True})
     names = data.get("c1_name", "") + (" ו" + data.get("c2_name", "") if two else "")
     return {"pdf_b64": base64.b64encode(pdf).decode(), "actions": acts, "two": two,
             "request_name": f"טפסי הרשאה לבנקים – {names}", "file_name": f"Formularios_bancos_{data.get('c1_phone', '')}.pdf"}
@@ -385,7 +385,8 @@ async def bot_step(req: Request):
                 contract_b64 = base64.b64encode(contract.build(d)).decode()
                 contract_name = f"Contrato_{d['borrowers'][0]['name'].replace(' ', '_')}_{phone}.pdf"
                 contract_json = json.dumps({"a": [{"recipient_email": b["email"], "recipient_name": b["name"], "action_type": "SIGN",
-                                             "signing_order": i} for i, b in enumerate(d["borrowers"], 1)]}, ensure_ascii=False)
+                                             "signing_order": i, "is_embedded": True} for i, b in enumerate(d["borrowers"], 1)]},
+                                           ensure_ascii=False)
                 alert += (f"📝 Contrato enviado a firmar: {' y '.join(b['name'] for b in d['borrowers'])} ({phone}) · "
                           f"{d['op']} · honorarios {d['fee']} ₪ ({d['fee_detail']}). Te aviso cuando firme.\n")
             except Exception as e:
