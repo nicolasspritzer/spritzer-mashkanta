@@ -106,14 +106,15 @@ async def pack_sign(req: Request):
     two = bool((data.get("c2_name") or "").strip())
     pdf = fill.pack(banks, data, lang, date, digital=True)
     # firma embebida: Zoho no manda mails, cada firmante recibe su link por WhatsApp
+    # los clientes firman en paralelo (orden 1) con su link de WhatsApp; el asesor firma último (orden 2) y Zoho
+    # le manda el mail a su casilla recién cuando firmaron todos los clientes (no embebido)
     acts = [{"recipient_name": data.get("c1_name", ""), "recipient_email": data.get("c1_email", ""), "action_type": "SIGN",
              "signing_order": 1, "is_embedded": True}]
     if two:
         acts.append({"recipient_name": data.get("c2_name", ""), "recipient_email": data.get("c2_email") or data.get("c1_email", ""),
-                     "action_type": "SIGN", "signing_order": 2, "is_embedded": True})
-    # el asesor firma (con su propio link) donde certifica la firma de los clientes; siempre es la última acción
+                     "action_type": "SIGN", "signing_order": 1, "is_embedded": True})
     acts.append({"recipient_name": fill.ADVISOR["adv_name"], "recipient_email": fill.ADVISOR["adv_email"], "action_type": "SIGN",
-                 "signing_order": len(acts) + 1, "is_embedded": True})
+                 "signing_order": 2})
     names = data.get("c1_name", "") + (" ו" + data.get("c2_name", "") if two else "")
     return {"pdf_b64": base64.b64encode(pdf).decode(), "actions": acts, "two": two,
             "request_name": f"טפסי הרשאה לבנקים – {names}", "file_name": f"Formularios_bancos_{data.get('c1_phone', '')}.pdf"}
@@ -313,6 +314,59 @@ def _post_hook(payload):
         except Exception as e:  # el aviso no puede romper el bot
             print("hook error:", e)
     threading.Thread(target=go, daemon=True).start()
+
+
+# ------------------------------------------------------------------ filtro de WhatsApp (Meta → Make)
+# Meta manda a esta URL todos los eventos: mensajes reales y avisos de estado (enviado/entregado/leído).
+# A Make solo pasan los mensajes reales y los avisos de error: los demás gastaban créditos sin hacer nada.
+WA_MAKE_HOOK = os.environ.get("WA_MAKE_HOOK", "https://hook.eu1.make.com/fh6wa4jepf1ao0qsmozl9ido5g9ajdgv")
+
+
+@app.get("/wa")
+def wa_verify(req: Request):
+    q = req.query_params
+    if q.get("hub.mode") == "subscribe" and q.get("hub.challenge"):
+        want = os.environ.get("WA_VERIFY_TOKEN", "")
+        if want and q.get("hub.verify_token") != want:
+            raise HTTPException(403, "token")
+        return Response(content=q.get("hub.challenge"), media_type="text/plain")
+    return {"ok": True}
+
+
+def _wa_filter(body: dict):
+    """Devuelve el evento a reenviar (solo mensajes y estados 'failed'), o None si no hay nada útil."""
+    keep = False
+    for entry in body.get("entry") or []:
+        for ch in entry.get("changes") or []:
+            v = ch.get("value") or {}
+            if v.get("messages"):
+                keep = True
+            sts = [s for s in (v.get("statuses") or []) if s.get("status") == "failed"]
+            if "statuses" in v:
+                v["statuses"] = sts
+                if sts:
+                    keep = True
+    return body if keep else None
+
+
+@app.post("/wa")
+async def wa_in(req: Request):
+    raw = await req.body()
+    try:
+        body = json.loads(raw or b"{}")
+    except Exception:
+        return {"ok": True, "skip": "json"}
+    fwd = _wa_filter(body)
+    if fwd is None:
+        return {"ok": True, "skip": "status"}
+    try:
+        r = urllib.request.Request(WA_MAKE_HOOK, data=json.dumps(fwd).encode(), headers={"Content-Type": "application/json"},
+                                   method="POST")
+        urllib.request.urlopen(r, timeout=20).read()
+    except Exception as e:      # si Make no responde, Meta reintenta
+        print("wa forward error:", e)
+        raise HTTPException(502, "forward")
+    return {"ok": True}
 
 
 @app.post("/bot")
